@@ -1,0 +1,7 @@
+# старые копии игры
+index_v*_backup.html
+# целый cars.js больше 100 МБ, в репозитории лежат части cars_1.js, cars_2.js, cars_3.js
+cars.js
+# оригиналы Meshy по 36-200 МБ, остаются только на ПК
+models/original/
+.claude/settings.local.json

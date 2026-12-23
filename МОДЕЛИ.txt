@@ -1,0 +1,45 @@
+СПИСОК МОДЕЛЕЙ ДЛЯ MESHY (экспорт в GLB, стиль low-poly / game asset, 10–30 тыс. полигонов)
+================================================================================
+
+Загружать в игре: Меню → Гараж. Для машин — выбрать машину и «Файл для этой машины».
+Для деревьев и декораций — кнопки в разделе «Своя 3D-модель» (Дерево / Ёлка / Кактус / Декорация).
+Колёса у своих моделей не крутятся — это нормально, модель делайте целиком с колёсами.
+Длина машины должна быть больше ширины, иначе игра развернёт её боком. Если едет задом — «Повернуть 180°».
+
+МАШИНЫ (10 слотов) — ставятся на игрока, трафик и соперников
+--------------------------------------------------------------
+ 1. Хэтчбек      — "low poly compact hatchback car, game asset, clean single mesh, pbr texture"
+ 2. Седан        — "low poly modern sedan car, game asset, single mesh"
+ 3. Внедорожник  — "low poly SUV 4x4 car, game asset, single mesh"
+ 4. Пикап        — "low poly pickup truck with open bed, game asset"
+ 5. Маслкар      — "low poly american muscle car, wide body, game asset"
+ 6. Спорткар     — "low poly sports car coupe, sleek, game asset"
+ 7. Суперкар     — "low poly supercar, low and wide, big rear wing, game asset"
+ 8. Такси        — "low poly yellow taxi sedan with roof sign, game asset"
+ 9. Автобус      — "low poly city bus, long, blue and white, game asset"
+10. Фура         — "low poly semi truck with trailer, one piece, game asset"
+
+ПРИРОДА (3 слота) — заменяют все деревья этого типа во всём мире
+-----------------------------------------------------------------
+11. Дерево   — "low poly round leafy tree, game asset, single mesh" (город)
+12. Ёлка     — "low poly snowy pine tree, game asset" (зимний город)
+13. Кактус   — "low poly saguaro cactus, game asset" (пустыня)
+
+ДЕКОРАЦИЯ ДЛЯ ПАРКОВ (1 слот)
+-----------------------------
+14. Дом / фонтан / статуя — "low poly small park fountain, game asset" или
+    "low poly small cottage house with roof, game asset"
+
+ПОРЯДОК (что даёт больше всего эффекта)
+---------------------------------------
+Седан → Такси → Хэтчбек → Автобус → Фура → Дерево → Спорткар → остальные.
+Всего 14 моделей, примерно 300–500 кредитов с пробами. Бюджета 2120 хватает.
+
+СОВЕТЫ
+------
+- В Meshy при генерации выбирайте "Low Poly" или "Game Ready"; после генерации
+  нажмите Texture → Generate, иначе модель будет серой.
+- Не включайте Rigging/Animation.
+- Один объект в модели. Если Meshy сделал машину с отдельными колёсами —
+  всё равно сохранится как один файл, это ок.
+- Файлы храните в папке models рядом с игрой, чтобы не потерять.
