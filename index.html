@@ -98,8 +98,8 @@
   .tb { position:absolute; pointer-events:auto; display:flex; align-items:center; justify-content:center; margin:0; padding:0; width:auto; color:#fff; background:rgba(0,0,0,.12); border:3px solid rgba(255,255,255,.8); border-radius:16px; font-size:26px; font-weight:700; text-shadow:0 1px 4px #000; box-shadow:0 0 6px rgba(0,0,0,.35); touch-action:none; -webkit-tap-highlight-color:transparent; }
   .tb.on { background:rgba(255,255,255,.4); }
   .tb.sm { width:44px; height:40px; font-size:19px; border:0; background:none; box-shadow:none; }
-  #tL, #tR { bottom:14px; width:92px; height:86px; border:0; background:none; box-shadow:none; font-size:58px; }
-  #tL { left:calc(10px + env(safe-area-inset-left)); } #tR { left:calc(110px + env(safe-area-inset-left)); }
+  #tWheel { position:absolute; left:calc(18px + env(safe-area-inset-left)); bottom:10px; width:150px; height:150px; pointer-events:auto; touch-action:none; opacity:.85; filter:drop-shadow(0 1px 4px #000); -webkit-tap-highlight-color:transparent; }
+  #tWheel svg { width:100%; height:100%; display:block; }
   #tGas { right:calc(16px + env(safe-area-inset-right)); bottom:0; width:80px; height:138px; border-bottom:0; border-radius:16px 16px 0 0; font-size:15px; }
   #tBrake { right:calc(116px + env(safe-area-inset-right)); bottom:0; width:116px; height:78px; border-bottom:0; border-radius:16px 16px 0 0; font-size:15px; }
   #tHand { right:calc(116px + env(safe-area-inset-right)); bottom:88px; width:116px; height:34px; border-width:2px; font-size:13px; }
@@ -150,8 +150,7 @@
     <div class="tb sm" data-tap="KeyE" style="left:calc(192px + env(safe-area-inset-left));top:56px">⛽</div>
     <div class="tb sm" data-tap="KeyN" style="left:calc(244px + env(safe-area-inset-left));top:56px">🌙</div>
     <div class="tb sm" data-tap="KeyT" style="right:calc(14px + env(safe-area-inset-right));top:96px;width:50px;height:50px;font-size:26px">📱</div>
-    <div class="tb" id="tL" data-hold="ArrowLeft">◁</div>
-    <div class="tb" id="tR" data-hold="ArrowRight">▷</div>
+    <div id="tWheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="none" stroke="#fff" stroke-width="9"/><circle cx="50" cy="50" r="43" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/><path d="M9 46 H38 M62 46 H91 M50 62 V92" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="52" r="13" fill="#fff"/><rect x="46" y="3" width="8" height="9" fill="#ffcc33"/></svg></div>
     <div class="tb" id="tBrake" data-hold="ArrowDown">S</div>
     <div class="tb" id="tGas" data-hold="ArrowUp">W</div>
     <div class="tb" id="tHand" data-hold="Space">РУЧНИК</div>
@@ -1461,6 +1460,7 @@ function readSteer() {
 }
 const describe = c => !c ? 'не назначено' : c.type === 'button' ? 'кнопка ' + c.index : 'ось ' + c.index;
 const resetEdge = { was: false }, reverseEdge = { was: false };
+let touchSteer = 0, touchSteerOn = false; // руль на экране телефона: -1 влево … 1 вправо
 let reverseGear = false, tGear = 'D'; // tGear: рычаг P/R/N/D на телефоне
 function setTGear(g) { tGear = g; const c = $('tShiftCur'); if (c) c.textContent = g; document.querySelectorAll('#tShiftList b').forEach(b => b.classList.toggle('sel', b.textContent === g)); if ((g === 'R') !== reverseGear) toggleReverse(); }
 function toggleReverse() { reverseGear = !reverseGear; const b = $('btnGear'); if (b) { b.textContent = reverseGear ? 'R  задний' : 'D  вперёд'; b.style.background = reverseGear ? '#e05050' : ''; } }
@@ -1469,6 +1469,7 @@ function readPlayerInput(dt, inp) {
   const ks = kb.l ? -1 : kb.r ? 1 : 0;
   kbSteer = ks ? lerp(kbSteer, ks, Math.min(1, dt * 6)) : lerp(kbSteer, 0, Math.min(1, dt * 10));
   let st = kbSteer, th = kb.t, br = kb.b, hand = kb.h, rst = false, nitro = !!(keys.ShiftLeft || keys.ShiftRight);
+  if (MOBILE) { if (!touchSteerOn && touchSteer) { touchSteer = Math.abs(touchSteer) < 0.03 ? 0 : lerp(touchSteer, 0, Math.min(1, dt * 9)); $('tWheel').firstChild.style.transform = 'rotate(' + touchSteer * 110 + 'deg)'; } if (touchSteer) st = touchSteer; }
   if (MOBILE) { if (tGear === 'P') { th = 0; hand = true; } else if (tGear === 'N') th = 0; }
   if (gp) { const rv = readControl(wheelCfg.reverse) > 0.5; if (rv && !reverseEdge.was) toggleReverse(); reverseEdge.was = rv; }
   if (gp) {
@@ -2654,6 +2655,13 @@ if (MOBILE) {
     const up = e => { e.preventDefault(); keys[code] = false; b.classList.remove('on'); };
     b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   });
+  { // руль: взяться пальцем и крутить
+    const wh = $('tWheel'), svg = wh.firstChild, MAXA = 110; let a0 = 0, acc = 0;
+    const ang = e => { const r = wh.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+    wh.addEventListener('pointerdown', e => { e.preventDefault(); try { wh.setPointerCapture(e.pointerId); } catch (er) { } touchSteerOn = true; a0 = ang(e); acc = touchSteer * MAXA; });
+    wh.addEventListener('pointermove', e => { if (!touchSteerOn) return; const a = ang(e); let d = a - a0; if (d > 180) d -= 360; if (d < -180) d += 360; a0 = a; acc = clamp(acc + d, -MAXA, MAXA); touchSteer = acc / MAXA; svg.style.transform = 'rotate(' + acc + 'deg)'; });
+    const end = () => { touchSteerOn = false; }; wh.addEventListener('pointerup', end); wh.addEventListener('pointercancel', end);
+  }
   { // рычаг коробки: зажать и вести вверх-вниз
     const sh = $('tShift'), order = ['P', 'R', 'N', 'D']; let y0 = 0, i0 = 3;
     sh.addEventListener('pointerdown', e => { e.preventDefault(); try { sh.setPointerCapture(e.pointerId); } catch (er) { } y0 = e.clientY; i0 = order.indexOf(tGear); sh.classList.add('on'); });
