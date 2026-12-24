@@ -1293,6 +1293,7 @@ class Vehicle {
     else if (inp.throttle > 0) vf = Math.min(0, vf + accel * dt); // газ при движении назад тормозит
     if (inp.brake > 0 && !inp.reverse) {
       if (vf > 0.3) vf = Math.max(0, vf - inp.brake * this.brakeDec * zn.grip * dt);
+      else if (inp.brakeOnly) { if (vf < -0.3) vf = Math.min(0, vf + inp.brake * this.brakeDec * dt); } // телефон: тормоз только тормозит, назад — передача R
       else if (inp.throttle < 0.05 && inp.brake > 0.2) vf = Math.max(-12, vf - inp.brake * accel * 0.6 * dt);
     }
     vf -= vf * Math.abs(vf) * (this.boosting ? 0.002 : 0.004) * dt;
@@ -1478,7 +1479,7 @@ function readPlayerInput(dt, inp) {
     hand = hand || readControl(wheelCfg.hand) > 0.5; nitro = nitro || readControl(wheelCfg.nitro) > 0.5;
     const r = readControl(wheelCfg.reset) > 0.5; rst = r && !resetEdge.was; resetEdge.was = r;
   }
-  inp.steer = -st; inp.throttle = th; inp.brake = br; inp.hand = hand; inp.nitro = nitro; inp.reverse = !!reverseGear; return rst;
+  inp.steer = -st; inp.throttle = th; inp.brake = br; inp.hand = hand; inp.nitro = nitro; inp.reverse = !!reverseGear; inp.brakeOnly = MOBILE; return rst;
 }
 let assign = null;
 function startAssign(what) {
