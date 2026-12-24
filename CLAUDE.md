@@ -4,7 +4,7 @@
 
 ## Устройство
 - Вся игра в одном файле `index.html` (Three.js 0.158 с CDN через importmap). Не дели его на модули.
-- Данные лежат рядом как js-файлы с base64: `models.js` (Kenney), `assets.js` (текстуры, небо), `cars_1.js`, `cars_2.js`, `cars_3.js` (8 машин владельца из Meshy, вместе это бывший cars.js), `almaty.js` (карта Алматы 4,5 км из OpenStreetMap), `tiles.js` (плитки миникарты), `polygon-clipping.js`.
+- Данные лежат рядом как js-файлы с base64: `models.js` (Kenney), `assets.js` (текстуры, небо), `cars_1.js`, `cars_2.js`, `cars_3.js`, `cars_lite.js` (8 машин владельца из Meshy, вместе это бывший cars.js; cars_lite — лёгкие копии для трафика и телефона), `almaty.js` (карта Алматы 4,5 км из OpenStreetMap), `tiles.js` (плитки миникарты), `polygon-clipping.js`.
 - `models/*.glb` — копии машин. Папки `models/original` в репозитории нет: оригиналы по 36-200 МБ лежат только на ПК владельца. Без них машина игрока берётся из cars_*.js, это нормально.
 - История версий и возможности описаны в `ИНСТРУКЦИЯ.txt`. Командная работа — в `КОМАНДНАЯ_РАБОТА.md`.
 - Сохранения: localStorage `citydrive.save.v1` и `citydrive.wheel.v2`.

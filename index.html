@@ -299,11 +299,9 @@
 // Телефон: сенсорный экран. ?mobile включает режим принудительно, ?pc выключает.
 window.MOBILE = !/[?&]pc\b/.test(location.search) && (/[?&]mobile\b/.test(location.search) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && matchMedia('(pointer:coarse)').matches));
 if (window.MOBILE) document.body.classList.add('touch');
-else document.write('<script src="cars_1.js?v=1"><\/script><script src="cars_2.js?v=1"><\/script>'); // на телефоне тяжёлые модели не грузим
+else document.write('<script src="cars_1.js?v=1"><\/script><script src="cars_2.js?v=1"><\/script><script src="cars_3.js?v=2"><\/script><script src="almaty.js?v=5"><\/script><script src="tiles.js?v=2"><\/script>'); // на телефоне тяжёлые модели не грузим, карта Алматы грузится при входе в неё
 </script>
-<script src="cars_3.js?v=1"></script>
-<script src="almaty.js?v=5"></script>
-<script src="tiles.js?v=2"></script>
+<script src="cars_lite.js?v=1"></script>
 <script src="polygon-clipping.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"}}</script>
 <script type="module">
@@ -2159,7 +2157,15 @@ function updateParking(dt) {
     parking = null; parkMarker.visible = false; arrow.visible = false;
   }
 }
+let osmLoading = false;
 function startFreeOSM() {
+  if (MOBILE && !window.OSM_CITY && !osmLoading) { // телефон: карта Алматы докачивается только при входе в неё
+    osmLoading = true; document.querySelectorAll('[data-free="osm"]').forEach(b => { b.dataset.t = b.textContent; b.textContent = '⏳ Загрузка карты Алматы…'; });
+    const ld = src => new Promise(res => { const sc = document.createElement('script'); sc.src = src; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+    Promise.all([ld('almaty.js?v=5'), ld('tiles.js?v=2')]).then(() => { osmLoading = false; document.querySelectorAll('[data-free="osm"]').forEach(b => { b.textContent = b.dataset.t; }); startFreeOSM(); });
+    return;
+  }
+  if (osmLoading) return;
   if (!window.OSM_CITY) { showFloat('Файл almaty.js не найден'); return; }
   loadLivery(save.car, () => {
     clearWorld(); osmBuild();
