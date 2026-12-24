@@ -102,7 +102,13 @@
   #tL { left:calc(10px + env(safe-area-inset-left)); } #tR { left:calc(110px + env(safe-area-inset-left)); }
   #tGas { right:calc(16px + env(safe-area-inset-right)); bottom:0; width:80px; height:138px; border-bottom:0; border-radius:16px 16px 0 0; font-size:15px; }
   #tBrake { right:calc(116px + env(safe-area-inset-right)); bottom:0; width:116px; height:78px; border-bottom:0; border-radius:16px 16px 0 0; font-size:15px; }
-  #tHand { right:calc(146px + env(safe-area-inset-right)); bottom:92px; width:56px; height:50px; border:0; background:none; box-shadow:none; font-size:38px; }
+  #tHand { right:calc(116px + env(safe-area-inset-right)); bottom:88px; width:116px; height:34px; border-width:2px; font-size:13px; }
+  #tShift { right:calc(26px + env(safe-area-inset-right)); bottom:148px; width:60px; height:60px; border-radius:50%; font-size:30px; }
+  #tShiftList { display:none; position:absolute; right:70px; bottom:-40px; width:54px; padding:6px 0; background:rgba(0,0,0,.6); border:2px solid rgba(255,255,255,.8); border-radius:14px; text-align:center; }
+  #tShift.on #tShiftList { display:block; }
+  #tShiftList b { display:block; height:34px; line-height:34px; font-size:22px; opacity:.55; }
+  #tShiftList b.sel { opacity:1; color:#ffcc33; font-size:28px; }
+  body.touch #btnGear { display:none !important; }
   #tNitro { right:calc(246px + env(safe-area-inset-right)); bottom:10px; width:62px; height:40px; font-size:14px; border-width:2px; }
   body.touch #btnGear { left:calc(50% + 74px) !important; bottom:14px !important; padding:8px 10px !important; font-size:14px !important; background:rgba(0,0,0,.25); color:#fff; border:2px solid rgba(255,255,255,.8); }
   body.touch #minimap { right:auto; bottom:auto; left:calc(10px + env(safe-area-inset-left)); top:8px; width:120px; height:120px; }
@@ -148,7 +154,8 @@
     <div class="tb" id="tR" data-hold="ArrowRight">▷</div>
     <div class="tb" id="tBrake" data-hold="ArrowDown">S</div>
     <div class="tb" id="tGas" data-hold="ArrowUp">W</div>
-    <div class="tb" id="tHand" data-hold="Space">Ⓟ</div>
+    <div class="tb" id="tHand" data-hold="Space">РУЧНИК</div>
+    <div class="tb" id="tShift"><span id="tShiftCur">D</span><div id="tShiftList"><b>P</b><b>R</b><b>N</b><b>D</b></div></div>
     <div class="tb" id="tNitro" data-hold="ShiftLeft">N₂O</div>
   </div>
   <button id="btnGear" style="position:absolute;left:170px;bottom:52px;width:auto;padding:10px 16px;font-size:16px;pointer-events:auto;border-radius:14px">D  вперёд</button>
@@ -1451,13 +1458,15 @@ function readSteer() {
 }
 const describe = c => !c ? 'не назначено' : c.type === 'button' ? 'кнопка ' + c.index : 'ось ' + c.index;
 const resetEdge = { was: false }, reverseEdge = { was: false };
-let reverseGear = false;
+let reverseGear = false, tGear = 'D'; // tGear: рычаг P/R/N/D на телефоне
+function setTGear(g) { tGear = g; const c = $('tShiftCur'); if (c) c.textContent = g; document.querySelectorAll('#tShiftList b').forEach(b => b.classList.toggle('sel', b.textContent === g)); if ((g === 'R') !== reverseGear) toggleReverse(); }
 function toggleReverse() { reverseGear = !reverseGear; const b = $('btnGear'); if (b) { b.textContent = reverseGear ? 'R  задний' : 'D  вперёд'; b.style.background = reverseGear ? '#e05050' : ''; } }
 function readPlayerInput(dt, inp) {
   const kb = { t: (keys.KeyW || keys.ArrowUp) ? 1 : 0, b: (keys.KeyS || keys.ArrowDown) ? 1 : 0, l: keys.KeyA || keys.ArrowLeft, r: keys.KeyD || keys.ArrowRight, h: !!keys.Space };
   const ks = kb.l ? -1 : kb.r ? 1 : 0;
   kbSteer = ks ? lerp(kbSteer, ks, Math.min(1, dt * 6)) : lerp(kbSteer, 0, Math.min(1, dt * 10));
   let st = kbSteer, th = kb.t, br = kb.b, hand = kb.h, rst = false, nitro = !!(keys.ShiftLeft || keys.ShiftRight);
+  if (MOBILE) { if (tGear === 'P') { th = 0; hand = true; } else if (tGear === 'N') th = 0; }
   if (gp) { const rv = readControl(wheelCfg.reverse) > 0.5; if (rv && !reverseEdge.was) toggleReverse(); reverseEdge.was = rv; }
   if (gp) {
     const gs = readSteer(); if (Math.abs(gs) > Math.abs(st)) st = gs;
@@ -2213,6 +2222,7 @@ function startRace(tr) {
 }
 function beginPlay() {
   if (reverseGear) toggleReverse();
+  setTGear('D');
   for (const v of vehicles) v.sync();
   $('msg').style.display = 'none'; msgT = 0;
   hud.classList.add('on'); minimap.classList.add('on');
@@ -2633,6 +2643,12 @@ if (MOBILE) {
     const up = e => { e.preventDefault(); keys[code] = false; b.classList.remove('on'); };
     b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   });
+  { // рычаг коробки: зажать и вести вверх-вниз
+    const sh = $('tShift'), order = ['P', 'R', 'N', 'D']; let y0 = 0, i0 = 3;
+    sh.addEventListener('pointerdown', e => { e.preventDefault(); try { sh.setPointerCapture(e.pointerId); } catch (er) { } y0 = e.clientY; i0 = order.indexOf(tGear); sh.classList.add('on'); });
+    sh.addEventListener('pointermove', e => { if (!sh.classList.contains('on')) return; const i = clamp(i0 + Math.round((e.clientY - y0) / 30), 0, 3); if (order[i] !== tGear) setTGear(order[i]); });
+    const end = () => sh.classList.remove('on'); sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
+  }
   document.querySelectorAll('[data-tap]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); onKey(b.dataset.tap); }));
   document.querySelectorAll('[data-free], #trackList, #btnGarage').forEach(b => b.addEventListener('click', goFull));
   addEventListener('contextmenu', e => e.preventDefault());
