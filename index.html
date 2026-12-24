@@ -100,6 +100,12 @@
   .tb.sm { width:44px; height:40px; font-size:19px; border:0; background:none; box-shadow:none; }
   #tWheel { position:absolute; left:calc(18px + env(safe-area-inset-left)); bottom:10px; width:150px; height:150px; pointer-events:auto; touch-action:none; opacity:.85; filter:drop-shadow(0 1px 4px #000); -webkit-tap-highlight-color:transparent; }
   #tWheel svg { width:100%; height:100%; display:block; }
+  #tFire { display:none; right:calc(26px + env(safe-area-inset-right)); bottom:26px; width:84px; height:84px; border-radius:50%; font-size:38px; }
+  body.foot.armed #tFire { display:flex; }
+  #market { position:fixed; left:50%; transform:translateX(-50%); top:8px; width:340px; max-height:calc(100vh - 16px); overflow:auto; background:#0b0f18; border:3px solid #c77a1a; border-radius:18px; padding:10px 12px; display:none; z-index:20; box-shadow:0 20px 60px #000c; }
+  #market.on { display:block; }
+  #market h3 { margin:2px 0 8px; font-size:14px; text-transform:none; letter-spacing:0; opacity:.8; }
+  #market button { margin:5px 0; padding:9px 10px; font-size:14px; }
   #tDoor { left:calc(182px + env(safe-area-inset-left)); bottom:14px; width:54px; height:54px; border-radius:50%; font-size:26px; }
   #tStick { display:none; position:absolute; left:calc(18px + env(safe-area-inset-left)); bottom:10px; width:150px; height:150px; border-radius:50%; border:3px solid rgba(255,255,255,.8); background:rgba(0,0,0,.15); pointer-events:auto; touch-action:none; }
   #tStick i { position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px 0 0 -30px; border-radius:50%; background:rgba(255,255,255,.75); }
@@ -146,7 +152,7 @@
   <div class="speedbox"><div class="speed"><span id="speed">0</span><small>км/ч</small></div><div class="gear" id="gear"></div><div class="nitro" id="nitroBox" style="display:none">NITRO <div class="bar" style="display:inline-block;vertical-align:middle;width:140px"><i id="nitroBar" style="background:#4ad2ff"></i></div></div></div>
   <div class="msg" id="msg"></div>
   <div class="float" id="float"></div>
-  <div class="hint">G — выйти из машины / сесть · T — телефон (работа) · E — заправка · WASD — езда · Space — ручник · Shift — нитро · P — парковка · R — сброс · C — камера · N — ночь · Esc — меню</div>
+  <div class="hint">G — выйти из машины / сесть · X — выстрел · T — телефон (работа) · E — заправка · WASD — езда · Space — ручник · Shift — нитро · P — парковка · R — сброс · C — камера · N — ночь · Esc — меню</div>
   <div id="touch">
     <div class="tb sm" data-tap="Escape" style="left:calc(140px + env(safe-area-inset-left));top:8px">⏸</div>
     <div class="tb sm" data-tap="KeyC" style="left:calc(192px + env(safe-area-inset-left));top:8px">🎥</div>
@@ -157,6 +163,7 @@
     <div class="tb sm" data-tap="KeyT" style="right:calc(14px + env(safe-area-inset-right));top:96px;width:50px;height:50px;font-size:26px">📱</div>
     <div id="tWheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="none" stroke="#fff" stroke-width="9"/><circle cx="50" cy="50" r="43" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/><path d="M9 46 H38 M62 46 H91 M50 62 V92" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="52" r="13" fill="#fff"/><rect x="46" y="3" width="8" height="9" fill="#ffcc33"/></svg></div>
     <div class="tb" id="tDoor" data-tap="KeyG">🚪</div>
+    <div class="tb" id="tFire" data-hold="KeyX">🔫</div>
     <div id="tStick"><i></i></div>
     <div class="tb" id="tBrake" data-hold="ArrowDown">S</div>
     <div class="tb" id="tGas" data-hold="ArrowUp">W</div>
@@ -266,6 +273,7 @@
     <button data-job="close" class="secondary">Закрыть</button>
   </div>
 </div>
+<div id="market"><h3>🛒 Рынок · <span id="marketMoney"></span></h3><div id="marketList"></div></div>
 <div class="overlay" id="pause">
   <div class="panel">
     <h2>Пауза</h2>
@@ -2046,6 +2054,7 @@ function osmMinimap(W) {
       if (img.complete && img.naturalWidth) mctx.drawImage(img, tx * 256, ty * 256);
     }
     for (const b of banks) { const [qx, qy] = toTile(b.x, b.z - OSM_Z); mctx.font = 'bold 15px Arial'; mctx.fillText('💰', qx - 8, qy + 5); }
+    for (const b of markets) { const [qx, qy] = toTile(b.x, b.z - OSM_Z); mctx.font = 'bold 15px Arial'; mctx.fillText('🛒', qx - 8, qy + 5); }
     for (const v of vehicles) { if (v === player) continue; const [vx, vy] = toTile(v.x, v.z - OSM_Z); mctx.fillStyle = v.spec.cop ? '#ff2020' : '#1a6fe0'; mctx.beginPath(); mctx.arc(vx, vy, 3.5, 0, 7); mctx.fill(); }
     if (parking) { const [qx, qy] = toTile(parking.slot.x, parking.slot.z - OSM_Z); mctx.fillStyle = '#ffcc33'; mctx.beginPath(); mctx.arc(qx, qy, 5, 0, 7); mctx.fill(); }
     if (job.type && job.target) { const [qx, qy] = toTile(job.target.x, job.target.z); mctx.fillStyle = '#ffcc33'; mctx.strokeStyle = '#000'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(qx, qy, 7, 0, 7); mctx.fill(); mctx.stroke(); }
@@ -2513,6 +2522,7 @@ function updateHud() {
     R.forEach((n, i) => { const nx = i === race.progress[0].nextCp; mctx.fillStyle = nx ? '#ffcc33' : '#fff8'; mctx.beginPath(); mctx.arc(mx(nodeX(z, n[0])), mz(nodeZ(z, n[1])), nx ? 5 : 3, 0, 7); mctx.fill(); });
   }
   for (const b of banks) { mctx.fillStyle = '#35d06a'; mctx.beginPath(); mctx.arc(mx(b.x), mz(b.z), 5, 0, 7); mctx.fill(); }
+  for (const b of markets) { mctx.fillStyle = '#ff9a2a'; mctx.beginPath(); mctx.arc(mx(b.x), mz(b.z), 5, 0, 7); mctx.fill(); }
   for (const v of vehicles) { if (v === player) continue; mctx.fillStyle = v.spec.cop ? '#ff2020' : race ? '#4aa3ff' : '#ccc'; mctx.beginPath(); mctx.arc(mx(v.x), mz(v.z), 3, 0, 7); mctx.fill(); }
   mctx.save(); mctx.translate(clamp(mx(me().x), 4, W - 4), clamp(mz(me().z), 4, W - 4)); mctx.rotate(Math.PI - me().h);
   mctx.fillStyle = '#ff4040'; mctx.beginPath(); mctx.moveTo(0, -7); mctx.lineTo(5, 5); mctx.lineTo(-5, 5); mctx.closePath(); mctx.fill(); mctx.restore();
@@ -2746,42 +2756,46 @@ refreshMenu();
 kenneyLoad().catch(e => console.error('kenney', e)).then(() => loadAssets()).catch(e => console.error('assets', e)).then(() => loadBuiltinCars()).catch(e => console.error('cars', e)).then(() => { buildWorld(); if (MOBILE) chunkInstanced(scene, 240); worldReady = true; applyTime(); loadAllCustom(); });
 
 // ============================================================ Банки, ограбление, полиция
+let markets = [], shotFx = [];
 let banks = [], cops = [], crime = { wanted: false, loot: 0, rob: 0, bank: null, lost: 0, bust: 0, hint: 0 };
-let bankSignTex = null;
-function makeBank() { // портик с вывеской: внутрь заходят пешком
-  if (!bankSignTex) bankSignTex = canvasTex(256, 64, g => { g.fillStyle = '#0d3b24'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#ffd24a'; g.font = 'bold 44px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('БАНК', 128, 34); });
+const placeSignTex = {};
+function makeBank(text = 'БАНК', bg = '#0d3b24', ringCol = 0x35d06a) { // портик с вывеской: внутрь заходят пешком
+  const bankSignTex = placeSignTex[text] || (placeSignTex[text] = canvasTex(256, 64, g => { g.fillStyle = bg; g.fillRect(0, 0, 256, 64); g.fillStyle = '#ffd24a'; g.font = 'bold 44px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34); }));
   const g = new THREE.Group(), stone = new THREE.MeshLambertMaterial({ color: 0xd9d4c7 }), dark = new THREE.MeshLambertMaterial({ color: 0x3a3f4a });
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
   add(new THREE.BoxGeometry(6.4, 0.2, 5), stone, 0, 0.1, 0);
   for (const [x, z] of [[-2.8, -2.1], [2.8, -2.1], [-2.8, 2.1], [2.8, 2.1]]) add(new THREE.CylinderGeometry(0.28, 0.32, 3.4, 10), stone, x, 1.9, z);
   add(new THREE.BoxGeometry(6.8, 0.5, 5.4), stone, 0, 3.85, 0); add(new THREE.BoxGeometry(5.4, 0.5, 4), dark, 0, 4.3, 0);
-  add(new THREE.BoxGeometry(1.6, 1.3, 1.0), dark, 0, 0.85, 0); // сейф
+  if (text === 'БАНК') add(new THREE.BoxGeometry(1.6, 1.3, 1.0), dark, 0, 0.85, 0); // сейф
   const sm = new THREE.MeshBasicMaterial({ map: bankSignTex });
   for (const [z, ry] of [[2.75, 0], [-2.75, Math.PI]]) { const sg = add(new THREE.PlaneGeometry(4.6, 1.1), sm, 0, 3.85, z); sg.rotation.y = ry; }
   for (const [x, ry] of [[3.45, Math.PI / 2], [-3.45, -Math.PI / 2]]) { const sg = add(new THREE.PlaneGeometry(3.6, 0.9), sm, x, 3.85, 0); sg.rotation.y = ry; }
-  const ring = add(new THREE.CylinderGeometry(2.4, 2.4, 0.3, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x35d06a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }), 0, 0.4, 0);
+  const ring = add(new THREE.CylinderGeometry(2.4, 2.4, 0.3, 28, 1, true), new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }), 0, 0.4, 0);
   g.userData.ring = ring; return g;
 }
 function addBank(x, z, h) { const g = makeBank(); g.position.set(x, 0.05, z); g.rotation.y = h || 0; scene.add(g); banks.push({ x, z, cd: 0, group: g }); }
+function addMarket(x, z, h) { const g = makeBank('РЫНОК', '#5a2f08', 0xff9a2a); g.position.set(x, 0.05, z); g.rotation.y = h || 0; scene.add(g); markets.push({ x, z, group: g }); }
 function placeBanks() {
   clearCrime();
   if (inOSM()) {
-    const want = [[260, 60], [-520, 380], [240, -640]], used = [];
-    for (const [wx, wz] of want) {
+    const want = [[260, 60, 0], [-520, 380, 0], [240, -640, 0], [-180, -90, 1], [560, 420, 1]], used = []; // 0 банк, 1 рынок
+    for (const [wx, wz, kind] of want) {
       const sp = osm.spawn, cand = osm.graph.filter(n => n.adj.length >= 2).map(n => [Math.hypot(n.x - sp.x - wx, n.z - sp.z - wz), n]).sort((a, b) => a[0] - b[0]).slice(0, 40);
       for (const [, n] of cand) { let ok = false;
         for (const e of n.adj) { let dx = e.n.x - n.x, dz = e.n.z - n.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; if (L < 30) continue;
           for (const sd of [1, -1]) { const off = (e.w || 8) / 2 + 5.5, x = n.x + dx * 15 - dz * off * sd, z = n.z + dz * 15 + dx * off * sd;
-            if (osm.inside(x, z, 4.5) || used.some(u => Math.hypot(u[0] - x, u[1] - z) < 150)) continue; addBank(x, OSM_Z + z, Math.atan2(-dz * sd, dx * sd) + Math.PI); used.push([x, z]); ok = true; break; }
+            if (osm.inside(x, z, 4.5) || used.some(u => Math.hypot(u[0] - x, u[1] - z) < 150)) continue; (kind ? addMarket : addBank)(x, OSM_Z + z, Math.atan2(-dz * sd, dx * sd) + Math.PI); used.push([x, z]); ok = true; break; }
           if (ok) break; }
         if (ok) break; }
     }
   } else {
     for (const [z, list] of [[ZONES.city, [[4, 5], [9, 8], [11, 3]]], [ZONES.winter, [[2, 2], [5, 5]]], [ZONES.desert, [[1, 1], [3, 3]]]]) for (const [i, j] of list) addBank(nodeX(z, i) + ROAD / 2 + 4.6, nodeZ(z, j) + ROAD / 2 + 4, 0);
+    for (const [z, list] of [[ZONES.city, [[7, 6], [3, 10]]], [ZONES.winter, [[4, 3]]], [ZONES.desert, [[2, 2]]]]) for (const [i, j] of list) addMarket(nodeX(z, i) + ROAD / 2 + 4.6, nodeZ(z, j) + ROAD / 2 + 4, 0);
   }
 }
 function clearCrime() {
   for (const b of banks) scene.remove(b.group); banks = [];
+  for (const b of markets) scene.remove(b.group); markets = []; for (const f of shotFx) scene.remove(f.line); shotFx = []; $('market').classList.remove('on');
   for (const c of cops) { scene.remove(c.v.mesh); vehicles = vehicles.filter(v => v !== c.v); } cops = [];
   crime = { wanted: false, loot: 0, rob: 0, bank: null, lost: 0, bust: 0, hint: 0 };
 }
@@ -2833,15 +2847,56 @@ function updateCrime(dt) {
   let near = null; for (const b of banks) if (Math.hypot(b.x - p.x, b.z - p.z) < (foot ? 3 : 9)) near = b;
   if (near && near.cd <= 0) {
     if (!foot) { crime.hint -= dt; if (crime.hint <= 0) { showFloat(MOBILE ? 'Банк. Выйдите из машины (🚪) и зайдите внутрь' : 'Банк. Выйдите из машины (G) и зайдите внутрь'); crime.hint = 4; } crime.rob = 0; }
-    else { crime.rob += dt; showFloat('Ограбление… ' + Math.max(0, Math.ceil(8 - crime.rob)) + ' с');
-      if (crime.rob >= 8) { const loot = 3000 + Math.floor(Math.random() * 6) * 1000; near.cd = 180; crime.rob = 0; crime.loot += loot; crime.wanted = true; crime.lost = 0; addMoney(loot, 'ограбление банка'); showMsg('РОЗЫСК!', 1.6); for (let k = cops.length; k < 3; k++) spawnCop(); } }
+    else if (!bestWeapon()) { crime.hint -= dt; if (crime.hint <= 0) { showFloat('Без оружия банк не ограбить. Оружие продают на рынке 🛒'); crime.hint = 4; } }
+    else { const w = bestWeapon(); crime.rob += dt; showFloat('Ограбление… ' + Math.max(0, Math.ceil(w.rob - crime.rob)) + ' с');
+      if (crime.rob >= w.rob) { const loot = Math.round((3000 + Math.floor(Math.random() * 6) * 1000) * w.loot); crime.spawned = 0; near.cd = 180; crime.rob = 0; crime.loot += loot; crime.wanted = true; crime.lost = 0; addMoney(loot, 'ограбление банка'); showMsg('РОЗЫСК!', 1.6); for (let k = cops.length; k < 3; k++) spawnCop(); } }
   } else crime.rob = 0;
   if (!crime.wanted) return;
+  crime.respT = (crime.respT || 0) + dt; if (cops.length < 3 && crime.respT > 12 && (crime.spawned || 0) < 5) { crime.respT = 0; crime.spawned = (crime.spawned || 0) + 1; spawnCop(); } // подкрепление
   updateCopField(dt);
   let dmin = 1e9; for (const c of cops) { updateCop(c, dt); dmin = Math.min(dmin, Math.hypot(c.v.x - p.x, c.v.z - p.z)); }
   const slow = foot ? true : Math.abs(player.vf) < 3;
   if (dmin < 7 && slow) { crime.bust += dt; if (crime.bust > 2.5) { const take = Math.min(save.money, crime.loot); save.money -= take; persist(); showMsg('ПОЙМАН', 1.8); showFloat('Полиция забрала добычу: -$' + take); endChase(); return; } } else crime.bust = Math.max(0, crime.bust - dt);
   if (dmin > 160) { crime.lost += dt; if (crime.lost > 15) { showMsg('УШЁЛ!', 1.6); showFloat('Погоня окончена, добыча ваша: $' + crime.loot); endChase(); } } else crime.lost = 0;
+}
+// ---------- оружие и рынок
+const WEAPONS = [
+  { id: 'pistol', name: 'Пистолет', price: 1500, dmg: 25, rate: 0.5, range: 45, loot: 1, rob: 8 },
+  { id: 'shotgun', name: 'Дробовик', price: 4000, dmg: 60, rate: 1.0, range: 25, loot: 1.5, rob: 6 },
+  { id: 'auto', name: 'Автомат', price: 9000, dmg: 15, rate: 0.12, range: 60, loot: 2.5, rob: 4 },
+];
+if (!save.weapons) save.weapons = [];
+const bestWeapon = () => { let w = null; for (const q of WEAPONS) if (save.weapons.includes(q.id)) w = q; return w; };
+function refreshArmed() { document.body.classList.toggle('armed', !!bestWeapon()); if (foot) { if (foot.gun) { foot.arms[1].remove(foot.gun); foot.gun = null; } if (bestWeapon()) { foot.gun = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, bestWeapon().id === 'pistol' ? 0.28 : 0.7), new THREE.MeshLambertMaterial({ color: 0x15151a })); foot.gun.position.set(0, -0.7, 0.14); foot.arms[1].add(foot.gun); } } }
+let fireCd = 0;
+function fireWeapon(dt) {
+  fireCd -= dt; const w = bestWeapon(); if (!foot || !w || !keys.KeyX || fireCd > 0) return;
+  fireCd = w.rate; const fx = Math.sin(foot.h), fz = Math.cos(foot.h); let hit = null, hd = w.range;
+  for (const c of cops) { const dx = c.v.x - foot.x, dz = c.v.z - foot.z, d = Math.hypot(dx, dz); if (d < hd && (dx * fx + dz * fz) / (d || 1) > 0.9) { hd = d; hit = c; } }
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(foot.x + fx * 0.6, 1.25, foot.z + fz * 0.6), new THREE.Vector3(foot.x + fx * hd, 1.0, foot.z + fz * hd)]);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffe08a })); scene.add(line); shotFx.push({ line, t: 0.07 });
+  if (hit) { hit.hp = (hit.hp === undefined ? 100 : hit.hp) - w.dmg; if (hit.hp <= 0) { hit.v.locked = true; hit.v.parked = true; cops = cops.filter(c => c !== hit); showFloat('Полицейская машина выведена из строя'); } }
+}
+function vehiclePrice(v) { return v.spec.cop ? 0 : v.spec.moto ? 800 : Math.round(v.spec.maxSpeed * 45 * (1 - Math.min(0.7, (v.damage || 0) / 100)) / 50) * 50; }
+function marketUI() {
+  $('marketMoney').textContent = '$' + save.money; let h = '';
+  for (const w of WEAPONS) h += save.weapons.includes(w.id) ? '<button class="secondary" data-m="sell:' + w.id + '">Продать: ' + w.name + ' · +$' + w.price / 2 + '</button>' : '<button data-m="buy:' + w.id + '"' + (save.money < w.price ? ' disabled' : '') + '>Купить: ' + w.name + ' · $' + w.price + '</button>';
+  if (!foot && player !== ownCar && vehiclePrice(player) > 0) h += '<button data-m="car">Продать угнанное: ' + player.spec.name + ' · +$' + vehiclePrice(player) + '</button>';
+  else if (!foot && player !== ownCar) h += '<div class="keys">Полицейскую машину здесь не купят.</div>';
+  else h += '<div class="keys">Угнанную машину или мотоцикл можно продать: заезжайте на ней в оранжевый круг.</div>';
+  $('marketList').innerHTML = h;
+  $('marketList').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const [op, id] = b.dataset.m.split(':'), w = WEAPONS.find(q => q.id === id);
+    if (op === 'buy' && save.money >= w.price) { save.weapons.push(w.id); addMoney(-w.price, w.name); }
+    else if (op === 'sell') { save.weapons = save.weapons.filter(q => q !== id); addMoney(w.price / 2, 'продано: ' + w.name); }
+    else if (op === 'car') { const v = player, pay = vehiclePrice(v); v.vf = v.vl = 0; exitCar(); if (!foot) return; scene.remove(v.mesh); vehicles = vehicles.filter(q => q !== v); player = ownCar; addMoney(pay, 'продано: ' + v.spec.name); }
+    persist(); refreshArmed(); marketUI(); });
+}
+let marketOpen = false;
+function updateMarket(dt) {
+  for (let i = shotFx.length - 1; i >= 0; i--) { shotFx[i].t -= dt; if (shotFx[i].t <= 0) { scene.remove(shotFx[i].line); shotFx[i].line.geometry.dispose(); shotFx.splice(i, 1); } }
+  fireWeapon(dt);
+  const p = me(); let near = false; for (const m of markets) { m.group.userData.ring.rotation.y += dt; if (Math.hypot(m.x - p.x, m.z - p.z) < (foot ? 3 : 5) && (foot || Math.abs(player.vf) < 2)) near = true; }
+  if (near !== marketOpen) { marketOpen = near; $('market').classList.toggle('on', near); if (near) marketUI(); }
 }
 function endChase() { for (const c of cops) { scene.remove(c.v.mesh); vehicles = vehicles.filter(v => v !== c.v); } cops = []; crime.wanted = false; crime.loot = 0; crime.bust = 0; crime.lost = 0; }
 
@@ -2872,7 +2927,7 @@ function exitCar() {
   const p = makePed(), side = player.spec.body.w / 2 + 0.75;
   foot = { x: player.x + Math.cos(player.h) * side, z: player.z - Math.sin(player.h) * side, h: player.h, cam: player.h, ph: 0, mesh: p.mesh, legs: p.legs, arms: p.arms };
   setRider(player, false); scene.add(foot.mesh); player.vf = player.vl = 0; Object.assign(player.input, { throttle: 0, brake: 0, steer: 0, hand: true, nitro: false });
-  stick.x = stick.y = 0; document.body.classList.add('foot'); footCollide(); showFloat(MOBILE ? 'Вы вышли из машины' : 'Вы вышли. G — сесть в машину');
+  stick.x = stick.y = 0; document.body.classList.add('foot'); refreshArmed(); footCollide(); showFloat(MOBILE ? 'Вы вышли из машины' : 'Вы вышли. G — сесть в машину');
 }
 function setRider(v, on) { // на мотоцикле водителя видно
   if (v.rider) { v.body.remove(v.rider); v.rider = null; }
@@ -2961,7 +3016,7 @@ function frame(now) {
     for (let s = 0; s < 2; s++) { for (const v of vehicles) v.update(sdt); separateCars(); }
     for (const v of vehicles) v.sync();
     if (MOBILE) for (const v of vehicles) v.mesh.visible = v === player || Math.hypot(v.x - me().x, v.z - me().z) < 170; // телефон: дальние машины не рисуем
-    if (race) updateRace(dt); else { updateCrime(dt); updateFreeEconomy(dt); updateParking(dt); if (inOSM()) { osmUpdateWater(dt); updateJob(dt); if (player.fuel !== undefined && Math.random() < dt * 0.2) { (player === ownCar ? carSave(save.car) : {}).fuel = player.fuel; } } }
+    if (race) updateRace(dt); else { updateCrime(dt); updateMarket(dt); updateFreeEconomy(dt); updateParking(dt); if (inOSM()) { osmUpdateWater(dt); updateJob(dt); if (player.fuel !== undefined && Math.random() < dt * 0.2) { (player === ownCar ? carSave(save.car) : {}).fuel = player.fuel; } } }
     if (foot) footCamera(dt); else updateCamera(dt); updateAtmosphere(me().x, dt); updateHud();
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').style.display = 'none'; }
   }
@@ -2969,7 +3024,7 @@ function frame(now) {
   render();
 }
 requestAnimationFrame(frame);
-window.G = { get banks() { return banks; }, get cops() { return cops; }, get crime() { return crime; }, updateCrime, get foot() { return foot; }, exitCar, enterCar, stick, pollGamepad, get wheelCfg() { return wheelCfg; }, THREE, K, A, builtinModels, originalModels, ensureOriginal, obstacles, osm, updateHud, job, startJob, updateJob, refuel, jobPlace, GARAGE, buildGarage, applyVinyl, composeVinyl, VINYLS, osmUpdateWater, osmResetPlayer, inOSM, osmBuild, startFreeOSM, OSM_Z, get worldReady() { return worldReady; }, get parking() { return parking; }, updateParking, startParking, get player() { return player; }, get race() { return race; }, get vehicles() { return vehicles; }, get ais() { return ais; }, get traffic() { return traffic; }, keys, startRace, startFree, TRACKS, readPlayerInput, separateCars, updateRace, updateFreeEconomy, updateCamera, updateAtmosphere, renderer, scene, camera, openGarage, applyPreset, drawTo, compCanvas, carSave, save, zoneAt, buildings, customModels, applyTime, importModel, state, parseGlb, setLast: p => { lastPt = p; } };
+window.G = { get markets() { return markets; }, WEAPONS, save, marketUI, updateMarket, get ownCar() { return ownCar; }, get banks() { return banks; }, get cops() { return cops; }, get crime() { return crime; }, updateCrime, get foot() { return foot; }, exitCar, enterCar, stick, pollGamepad, get wheelCfg() { return wheelCfg; }, THREE, K, A, builtinModels, originalModels, ensureOriginal, obstacles, osm, updateHud, job, startJob, updateJob, refuel, jobPlace, GARAGE, buildGarage, applyVinyl, composeVinyl, VINYLS, osmUpdateWater, osmResetPlayer, inOSM, osmBuild, startFreeOSM, OSM_Z, get worldReady() { return worldReady; }, get parking() { return parking; }, updateParking, startParking, get player() { return player; }, get race() { return race; }, get vehicles() { return vehicles; }, get ais() { return ais; }, get traffic() { return traffic; }, keys, startRace, startFree, TRACKS, readPlayerInput, separateCars, updateRace, updateFreeEconomy, updateCamera, updateAtmosphere, renderer, scene, camera, openGarage, applyPreset, drawTo, compCanvas, carSave, save, zoneAt, buildings, customModels, applyTime, importModel, state, parseGlb, setLast: p => { lastPt = p; } };
 </script>
 </body>
 </html>
