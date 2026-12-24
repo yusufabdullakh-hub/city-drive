@@ -100,6 +100,11 @@
   .tb.sm { width:44px; height:40px; font-size:19px; border:0; background:none; box-shadow:none; }
   #tWheel { position:absolute; left:calc(18px + env(safe-area-inset-left)); bottom:10px; width:150px; height:150px; pointer-events:auto; touch-action:none; opacity:.85; filter:drop-shadow(0 1px 4px #000); -webkit-tap-highlight-color:transparent; }
   #tWheel svg { width:100%; height:100%; display:block; }
+  #tDoor { left:calc(182px + env(safe-area-inset-left)); bottom:14px; width:54px; height:54px; border-radius:50%; font-size:26px; }
+  #tStick { display:none; position:absolute; left:calc(18px + env(safe-area-inset-left)); bottom:10px; width:150px; height:150px; border-radius:50%; border:3px solid rgba(255,255,255,.8); background:rgba(0,0,0,.15); pointer-events:auto; touch-action:none; }
+  #tStick i { position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px 0 0 -30px; border-radius:50%; background:rgba(255,255,255,.75); }
+  body.foot #tWheel, body.foot #tGas, body.foot #tBrake, body.foot #tHand, body.foot #tNitro, body.foot #tShift, body.foot .speedbox { display:none !important; }
+  body.foot.touch #tStick { display:block; }
   #tGas { right:calc(16px + env(safe-area-inset-right)); bottom:0; width:80px; height:138px; border-bottom:0; border-radius:16px 16px 0 0; font-size:15px; }
   #tBrake { right:calc(116px + env(safe-area-inset-right)); bottom:0; width:116px; height:78px; border-bottom:0; border-radius:16px 16px 0 0; font-size:15px; }
   #tHand { right:calc(116px + env(safe-area-inset-right)); bottom:88px; width:116px; height:34px; border-width:2px; font-size:13px; }
@@ -141,7 +146,7 @@
   <div class="speedbox"><div class="speed"><span id="speed">0</span><small>км/ч</small></div><div class="gear" id="gear"></div><div class="nitro" id="nitroBox" style="display:none">NITRO <div class="bar" style="display:inline-block;vertical-align:middle;width:140px"><i id="nitroBar" style="background:#4ad2ff"></i></div></div></div>
   <div class="msg" id="msg"></div>
   <div class="float" id="float"></div>
-  <div class="hint">T — телефон (работа) · E — заправка · WASD — езда · Space — ручник · Shift — нитро · P — парковка · R — сброс · C — камера · N — ночь · Esc — меню</div>
+  <div class="hint">G — выйти из машины / сесть · T — телефон (работа) · E — заправка · WASD — езда · Space — ручник · Shift — нитро · P — парковка · R — сброс · C — камера · N — ночь · Esc — меню</div>
   <div id="touch">
     <div class="tb sm" data-tap="Escape" style="left:calc(140px + env(safe-area-inset-left));top:8px">⏸</div>
     <div class="tb sm" data-tap="KeyC" style="left:calc(192px + env(safe-area-inset-left));top:8px">🎥</div>
@@ -151,6 +156,8 @@
     <div class="tb sm" data-tap="KeyN" style="left:calc(244px + env(safe-area-inset-left));top:56px">🌙</div>
     <div class="tb sm" data-tap="KeyT" style="right:calc(14px + env(safe-area-inset-right));top:96px;width:50px;height:50px;font-size:26px">📱</div>
     <div id="tWheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="none" stroke="#fff" stroke-width="9"/><circle cx="50" cy="50" r="43" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/><path d="M9 46 H38 M62 46 H91 M50 62 V92" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="52" r="13" fill="#fff"/><rect x="46" y="3" width="8" height="9" fill="#ffcc33"/></svg></div>
+    <div class="tb" id="tDoor" data-tap="KeyG">🚪</div>
+    <div id="tStick"><i></i></div>
     <div class="tb" id="tBrake" data-hold="ArrowDown">S</div>
     <div class="tb" id="tGas" data-hold="ArrowUp">W</div>
     <div class="tb" id="tHand" data-hold="Space">РУЧНИК</div>
@@ -165,7 +172,7 @@
 
 <div class="overlay on" id="menu">
   <div class="panel">
-    <h1>CITY <span>DRIVE</span> <small style="font-size:14px;opacity:.5">v27</small></h1>
+    <h1>CITY <span>DRIVE</span> <small style="font-size:14px;opacity:.5">v28</small></h1>
     <div class="sub">Три зоны: зимний город, мегаполис и пустыня. Гараж, прокачка. Руль, геймпад, клавиатура. Деньги: <span class="money" id="menuMoney"></span></div>
     <button id="btnGarage">🔧 Гараж (машины и прокачка)</button>
     <button class="secondary" id="btnNight">🌙 Ночь</button>
@@ -1998,7 +2005,7 @@ function osmStreetName() {
 }
 const osmTiles = { img: {} };
 function osmMinimap(W) {
-  const T = window.OSM_TILES, px = player.x, pz = player.z - OSM_Z;
+  const T = window.OSM_TILES, px = me().x, pz = me().z - OSM_Z;
   mctx.clearRect(0, 0, W, W);
   if (!T) { mctx.fillStyle = '#222'; mctx.fillRect(0, 0, W, W); }
   else {
@@ -2018,7 +2025,7 @@ function osmMinimap(W) {
     for (const q of ((osm.data.places && osm.data.places.fuel) || [])) { const [qx, qy] = toTile(q[0], q[1]); mctx.fillStyle = '#44ddff'; mctx.font = 'bold 14px Arial'; mctx.fillText('⛽', qx - 7, qy + 5); }
     mctx.restore();
   }
-  mctx.save(); mctx.translate(W / 2, W / 2); mctx.rotate(Math.PI - player.h); mctx.fillStyle = '#e0202a'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(0, -11); mctx.lineTo(8, 8); mctx.lineTo(0, 4); mctx.lineTo(-8, 8); mctx.closePath(); mctx.fill(); mctx.stroke(); mctx.restore();
+  mctx.save(); mctx.translate(W / 2, W / 2); mctx.rotate(Math.PI - me().h); mctx.fillStyle = '#e0202a'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(0, -11); mctx.lineTo(8, 8); mctx.lineTo(0, 4); mctx.lineTo(-8, 8); mctx.closePath(); mctx.fill(); mctx.stroke(); mctx.restore();
   mctx.strokeStyle = 'rgba(255,255,255,0.8)'; mctx.lineWidth = 3; mctx.beginPath(); mctx.arc(W / 2, W / 2, W / 2 - 2, 0, 7); mctx.stroke();
   mctx.fillStyle = '#fff'; mctx.font = 'bold 16px Arial'; mctx.fillText('N', W / 2 - 6, 22);
 }
@@ -2037,6 +2044,7 @@ function buildPlayer() {
   return v;
 }
 function clearWorld() {
+  leaveFoot();
   for (const v of vehicles) scene.remove(v.mesh);
   vehicles = []; ais = []; traffic = []; race = null; track = null;
   for (const g of gates) scene.remove(g.group); gates = [];
@@ -2293,8 +2301,9 @@ function onKey(code) {
   }
   if (!state.running) return;
   if (code === 'KeyC') state.camMode = (state.camMode + 1) % 3;
-  if (code === 'KeyR') resetPlayer();
-  if (code === 'KeyQ') toggleReverse();
+  if (code === 'KeyR' && !foot) resetPlayer();
+  if (code === 'KeyG') { if (foot) enterCar(); else exitCar(); }
+  if (code === 'KeyQ' && !foot) toggleReverse();
   if (code === 'KeyP') { if (parking) { parking = null; parkMarker.visible = false; arrow.visible = false; } else startParking(); }
   if (code === 'KeyT') { $('phone').classList.toggle('on'); $('phoneMoney').textContent = '$' + save.money; $('phoneMsg').textContent = job.msg || 'Выберите работу. Работа доступна в Алматы.'; }
   if (code === 'KeyE') { if (player.fuel !== undefined && player.fuel <= 0.02 && !((osm.data && osm.data.places && osm.data.places.fuel) || []).some(q => Math.hypot(q[0] - player.x, q[1] - (player.z - OSM_Z)) < 22)) towTruck(); else refuel(); }
@@ -2476,7 +2485,7 @@ function updateHud() {
     R.forEach((n, i) => { const nx = i === race.progress[0].nextCp; mctx.fillStyle = nx ? '#ffcc33' : '#fff8'; mctx.beginPath(); mctx.arc(mx(nodeX(z, n[0])), mz(nodeZ(z, n[1])), nx ? 5 : 3, 0, 7); mctx.fill(); });
   }
   for (const v of vehicles) { if (v === player) continue; mctx.fillStyle = race ? '#4aa3ff' : '#ccc'; mctx.beginPath(); mctx.arc(mx(v.x), mz(v.z), 3, 0, 7); mctx.fill(); }
-  mctx.save(); mctx.translate(clamp(mx(player.x), 4, W - 4), clamp(mz(player.z), 4, W - 4)); mctx.rotate(Math.PI - player.h);
+  mctx.save(); mctx.translate(clamp(mx(me().x), 4, W - 4), clamp(mz(me().z), 4, W - 4)); mctx.rotate(Math.PI - me().h);
   mctx.fillStyle = '#ff4040'; mctx.beginPath(); mctx.moveTo(0, -7); mctx.lineTo(5, 5); mctx.lineTo(-5, 5); mctx.closePath(); mctx.fill(); mctx.restore();
 }
 function updateSettingsUI() {
@@ -2686,6 +2695,13 @@ if (MOBILE) {
     wh.addEventListener('pointermove', e => { if (!touchSteerOn) return; const a = ang(e); let d = a - a0; if (d > 180) d -= 360; if (d < -180) d += 360; a0 = a; acc = clamp(acc + d, -MAXA, MAXA); touchSteer = acc / MAXA; svg.style.transform = 'rotate(' + acc + 'deg)'; });
     const end = () => { touchSteerOn = false; }; wh.addEventListener('pointerup', end); wh.addEventListener('pointercancel', end);
   }
+  { // джойстик для ходьбы
+    const st = $('tStick'), knob = st.firstChild; let on = false;
+    const mv = e => { const r = st.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R - 20), y = (e.clientY - r.top - R) / (R - 20); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } stick.x = x; stick.y = -y; knob.style.transform = 'translate(' + x * (R - 30) + 'px,' + y * (R - 30) + 'px)'; };
+    st.addEventListener('pointerdown', e => { e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (er) { } on = true; mv(e); });
+    st.addEventListener('pointermove', e => { if (on) mv(e); });
+    const end = () => { on = false; stick.x = stick.y = 0; knob.style.transform = ''; }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  }
   { // рычаг коробки: зажать и вести вверх-вниз
     const sh = $('tShift'), order = ['P', 'R', 'N', 'D']; let y0 = 0, i0 = 3;
     sh.addEventListener('pointerdown', e => { e.preventDefault(); try { sh.setPointerCapture(e.pointerId); } catch (er) { } y0 = e.clientY; i0 = order.indexOf(tGear); sh.classList.add('on'); });
@@ -2699,6 +2715,82 @@ if (MOBILE) {
 }
 refreshMenu();
 kenneyLoad().catch(e => console.error('kenney', e)).then(() => loadAssets()).catch(e => console.error('assets', e)).then(() => loadBuiltinCars()).catch(e => console.error('cars', e)).then(() => { buildWorld(); if (MOBILE) chunkInstanced(scene, 240); worldReady = true; applyTime(); loadAllCustom(); });
+
+// ============================================================ Пешком: выход из машины и ходьба
+let foot = null; // { x, z, h, cam, mesh, legs, arms, ph } — пока игрок идёт пешком
+const stick = { x: 0, y: 0 }; // джойстик на телефоне
+const me = () => foot || player; // где сейчас игрок: человек или машина
+function makePed() {
+  const g = new THREE.Group(), mat = c => new THREE.MeshLambertMaterial({ color: c });
+  const skin = mat(0xe0b08a), shirt = mat(0x2e6fd0), pants = mat(0x25283a), shoe = mat(0x111111);
+  const part = (w, h, d, m, x, y, z) => { const piv = new THREE.Group(); piv.position.set(x, y, z); const ms = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); ms.position.y = -h / 2; ms.castShadow = true; piv.add(ms); g.add(piv); return piv; };
+  const legs = [part(0.17, 0.82, 0.19, pants, -0.11, 0.86, 0), part(0.17, 0.82, 0.19, pants, 0.11, 0.86, 0)];
+  for (const l of legs) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.28), shoe); f.position.set(0, -0.82, 0.05); l.add(f); }
+  const arms = [part(0.12, 0.62, 0.14, shirt, -0.29, 1.46, 0), part(0.12, 0.62, 0.14, shirt, 0.29, 1.46, 0)];
+  for (const a of arms) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.12), skin); h.position.y = -0.68; a.add(h); }
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.64, 0.24), shirt); torso.position.y = 1.18; torso.castShadow = true; g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), skin); head.position.y = 1.66; g.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.148, 12, 8, 0, 7, 0, 1.5), mat(0x2a1c12)); hair.position.y = 1.68; g.add(hair);
+  return { mesh: g, legs, arms };
+}
+function carDist(v, x, z) { // расстояние от точки до машины (до её продольной оси)
+  const fx = Math.sin(v.h), fz = Math.cos(v.h), hl = v.spec.body.l / 2 - 0.6, t = clamp((x - v.x) * fx + (z - v.z) * fz, -hl, hl);
+  return Math.hypot(x - (v.x + fx * t), z - (v.z + fz * t));
+}
+function exitCar() {
+  if (foot || race || state.mode !== 'free') return;
+  if (Math.abs(player.vf) > 1.5) { showFloat('Сначала остановитесь'); return; }
+  const p = makePed(), side = player.spec.body.w / 2 + 0.75;
+  foot = { x: player.x + Math.cos(player.h) * side, z: player.z - Math.sin(player.h) * side, h: player.h, cam: player.h, ph: 0, mesh: p.mesh, legs: p.legs, arms: p.arms };
+  scene.add(foot.mesh); player.vf = player.vl = 0; Object.assign(player.input, { throttle: 0, brake: 0, steer: 0, hand: true, nitro: false });
+  stick.x = stick.y = 0; document.body.classList.add('foot'); footCollide(); showFloat(MOBILE ? 'Вы вышли из машины' : 'Вы вышли. G — сесть в машину');
+}
+function enterCar() {
+  if (!foot) return;
+  if (carDist(player, foot.x, foot.z) > 2.6) { showFloat('Подойдите к своей машине'); return; }
+  scene.remove(foot.mesh); foot = null; document.body.classList.remove('foot'); player.input.hand = false; snapCamera();
+}
+function leaveFoot() { if (foot) { scene.remove(foot.mesh); foot = null; } document.body.classList.remove('foot'); }
+function footCollide() {
+  const r = 0.35;
+  for (let it = 0; it < 2; it++) {
+    for (const b of obstacles.near(foot.x, foot.z)) {
+      let dx, dz, d, rr = r;
+      if (b.r !== undefined) { dx = foot.x - b.x; dz = foot.z - b.z; d = Math.hypot(dx, dz); rr = r + b.r; if (d >= rr) continue; if (d === 0) { dx = 1; dz = 0; d = 1; } }
+      else if (b.ax !== undefined) { const vx = b.bx - b.ax, vz = b.bz - b.az, L2 = vx * vx + vz * vz || 1, t = clamp(((foot.x - b.ax) * vx + (foot.z - b.az) * vz) / L2, 0, 1); dx = foot.x - (b.ax + vx * t); dz = foot.z - (b.az + vz * t); d = Math.hypot(dx, dz); if (d >= r) continue; if (d < 1e-6) continue; }
+      else { if (foot.x < b.minx - r || foot.x > b.maxx + r || foot.z < b.minz - r || foot.z > b.maxz + r) continue; const cx = clamp(foot.x, b.minx, b.maxx), cz = clamp(foot.z, b.minz, b.maxz); dx = foot.x - cx; dz = foot.z - cz; d = Math.hypot(dx, dz);
+        if (d === 0) { const ex = Math.min(foot.x - b.minx, b.maxx - foot.x), ez = Math.min(foot.z - b.minz, b.maxz - foot.z); if (ex < ez) foot.x = foot.x - b.minx < b.maxx - foot.x ? b.minx - r : b.maxx + r; else foot.z = foot.z - b.minz < b.maxz - foot.z ? b.minz - r : b.maxz + r; continue; }
+        if (d >= r) continue; }
+      foot.x += dx / d * (rr - d); foot.z += dz / d * (rr - d);
+    }
+    for (const v of vehicles) { const rr = v.spec.body.w / 2 + r, d = carDist(v, foot.x, foot.z); if (d >= rr || d < 1e-6) continue; const fx = Math.sin(v.h), fz = Math.cos(v.h), hl = v.spec.body.l / 2 - 0.6, t = clamp((foot.x - v.x) * fx + (foot.z - v.z) * fz, -hl, hl); foot.x += (foot.x - (v.x + fx * t)) / d * (rr - d); foot.z += (foot.z - (v.z + fz * t)) / d * (rr - d); }
+  }
+  if (inOSM()) { const B = osm.bounds; foot.x = clamp(foot.x, -B, B); foot.z = clamp(foot.z, OSM_Z - B, OSM_Z + B); } else { foot.x = clamp(foot.x, -WORLD, WORLD); foot.z = clamp(foot.z, -WORLD_Z, WORLD_Z); }
+}
+function updateFoot(dt) {
+  Object.assign(player.input, { throttle: 0, brake: 0, steer: 0, hand: true, nitro: false });
+  let jx = stick.x, jy = stick.y; // jx вправо, jy вперёд
+  if (keys.KeyW || keys.ArrowUp) jy = 1; if (keys.KeyS || keys.ArrowDown) jy = -1; if (keys.KeyA || keys.ArrowLeft) jx = -1; if (keys.KeyD || keys.ArrowRight) jx = 1;
+  const mag = Math.min(1, Math.hypot(jx, jy)), run = keys.ShiftLeft || keys.ShiftRight || (MOBILE && mag > 0.85);
+  if (mag > 0.12) {
+    const dir = foot.cam + Math.atan2(-jx, jy), sp = (run ? 6.5 : 2.6) * (MOBILE ? Math.max(0.5, mag) : 1); // влево от взгляда — плюс к углу
+    foot.h += wrapAngle(dir - foot.h) * Math.min(1, dt * 10);
+    foot.x += Math.sin(dir) * sp * dt; foot.z += Math.cos(dir) * sp * dt; foot.ph += sp * dt * 2.6;
+    if (jy > -0.3) foot.cam += wrapAngle(foot.h - foot.cam) * Math.min(1, dt * 1.6); // камера плавно встаёт за спину
+    footCollide();
+  } else foot.ph = lerp(foot.ph, Math.round(foot.ph / Math.PI) * Math.PI, Math.min(1, dt * 10));
+  const sw = Math.sin(foot.ph) * (mag > 0.12 ? (run ? 0.9 : 0.55) : 0);
+  foot.legs[0].rotation.x = sw; foot.legs[1].rotation.x = -sw; foot.arms[0].rotation.x = -sw * 0.8; foot.arms[1].rotation.x = sw * 0.8;
+  foot.mesh.position.set(foot.x, 0.02, foot.z); foot.mesh.rotation.y = foot.h;
+}
+function footCamera(dt, snap) {
+  const fx = Math.sin(foot.cam), fz = Math.cos(foot.cam);
+  const k = snap ? 1 : Math.min(1, dt * 6);
+  camPos.lerp(tmpV.set(foot.x - fx * 4.6, 2.7, foot.z - fz * 4.6), k); camLook.lerp(tmpL.set(foot.x + fx * 1.5, 1.4, foot.z + fz * 1.5), snap ? 1 : Math.min(1, dt * 9));
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  if (Math.abs(camera.fov - 65) > 0.05) { camera.fov = lerp(camera.fov, 65, Math.min(1, dt * 4)); camera.updateProjectionMatrix(); }
+  sun.position.set(foot.x + 60, 120, foot.z + 40); sun.target.position.set(foot.x, 0, foot.z);
+}
 
 // ============================================================ Главный цикл
 let last = performance.now();
@@ -2716,22 +2808,22 @@ function frame(now) {
   }
   if (state.mode === 'garage') { if (player) { player.sync(); garageCamera(dt); } updateAtmosphere(0, dt); render(); return; }
   if (state.running) {
-    if (readPlayerInput(dt, player.input)) resetPlayer();
+    if (foot) updateFoot(dt); else if (readPlayerInput(dt, player.input)) resetPlayer();
     for (const a of ais) a.update(dt);
     for (const a of traffic) a.update(dt);
     const sdt = dt / 2;
     for (let s = 0; s < 2; s++) { for (const v of vehicles) v.update(sdt); separateCars(); }
     for (const v of vehicles) v.sync();
-    if (MOBILE) for (const v of vehicles) if (v !== player) v.mesh.visible = Math.hypot(v.x - player.x, v.z - player.z) < 170; // телефон: дальние машины не рисуем
+    if (MOBILE) for (const v of vehicles) if (v !== player) v.mesh.visible = Math.hypot(v.x - me().x, v.z - me().z) < 170; // телефон: дальние машины не рисуем
     if (race) updateRace(dt); else { updateFreeEconomy(dt); updateParking(dt); if (inOSM()) { osmUpdateWater(dt); updateJob(dt); if (player.fuel !== undefined && Math.random() < dt * 0.2) { carSave(save.car).fuel = player.fuel; } } }
-    updateCamera(dt); updateAtmosphere(player.x, dt); updateHud();
+    if (foot) footCamera(dt); else updateCamera(dt); updateAtmosphere(me().x, dt); updateHud();
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').style.display = 'none'; }
   }
-  audio.update(player);
+  audio.update(player); if (foot) audio.silence();
   render();
 }
 requestAnimationFrame(frame);
-window.G = { pollGamepad, get wheelCfg() { return wheelCfg; }, THREE, K, A, builtinModels, originalModels, ensureOriginal, obstacles, osm, updateHud, job, startJob, updateJob, refuel, jobPlace, GARAGE, buildGarage, applyVinyl, composeVinyl, VINYLS, osmUpdateWater, osmResetPlayer, inOSM, osmBuild, startFreeOSM, OSM_Z, get worldReady() { return worldReady; }, get parking() { return parking; }, updateParking, startParking, get player() { return player; }, get race() { return race; }, get vehicles() { return vehicles; }, get ais() { return ais; }, get traffic() { return traffic; }, keys, startRace, startFree, TRACKS, readPlayerInput, separateCars, updateRace, updateFreeEconomy, updateCamera, updateAtmosphere, renderer, scene, camera, openGarage, applyPreset, drawTo, compCanvas, carSave, save, zoneAt, buildings, customModels, applyTime, importModel, state, parseGlb, setLast: p => { lastPt = p; } };
+window.G = { get foot() { return foot; }, exitCar, enterCar, stick, pollGamepad, get wheelCfg() { return wheelCfg; }, THREE, K, A, builtinModels, originalModels, ensureOriginal, obstacles, osm, updateHud, job, startJob, updateJob, refuel, jobPlace, GARAGE, buildGarage, applyVinyl, composeVinyl, VINYLS, osmUpdateWater, osmResetPlayer, inOSM, osmBuild, startFreeOSM, OSM_Z, get worldReady() { return worldReady; }, get parking() { return parking; }, updateParking, startParking, get player() { return player; }, get race() { return race; }, get vehicles() { return vehicles; }, get ais() { return ais; }, get traffic() { return traffic; }, keys, startRace, startFree, TRACKS, readPlayerInput, separateCars, updateRace, updateFreeEconomy, updateCamera, updateAtmosphere, renderer, scene, camera, openGarage, applyPreset, drawTo, compCanvas, carSave, save, zoneAt, buildings, customModels, applyTime, importModel, state, parseGlb, setLast: p => { lastPt = p; } };
 </script>
 </body>
 </html>
