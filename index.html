@@ -166,8 +166,8 @@
 <div class="overlay on" id="menu">
   <div class="panel">
     <h1>CITY <span>DRIVE</span> <small style="font-size:14px;opacity:.5">v27</small></h1>
-    <div class="sub">Три зоны: зимний город, мегаполис и пустыня. Гараж, покраска, прокачка. Руль, геймпад, клавиатура. Деньги: <span class="money" id="menuMoney"></span></div>
-    <button id="btnGarage">🔧 Гараж (машины, покраска, прокачка, свои 3D-модели)</button>
+    <div class="sub">Три зоны: зимний город, мегаполис и пустыня. Гараж, прокачка. Руль, геймпад, клавиатура. Деньги: <span class="money" id="menuMoney"></span></div>
+    <button id="btnGarage">🔧 Гараж (машины и прокачка)</button>
     <button class="secondary" id="btnNight">🌙 Ночь</button>
     <h3>Свободная езда</h3>
     <div class="grid2">
@@ -188,15 +188,17 @@
 <div class="overlay side" id="garage">
   <div class="panel">
     <h2>Гараж · <span class="money" id="garMoney"></span></h2>
-    <div class="sub">Все машины доступны. Деньги нужны только для украшений и прокачки — зарабатывай в гонках и дрифтом.</div>
+    <div class="sub">Все машины доступны. Деньги нужны для прокачки — зарабатывай в гонках и дрифтом.</div>
     <h3>Машина</h3>
     <div class="grid2" id="carList"></div>
+    <div style="display:none"><!-- покраска, диски, спойлер скрыты: на машинах владельца они ничего не меняют -->
     <h3>Цвет кузова <small>(новый цвет — $150)</small></h3>
     <div class="swatches" id="paintList"></div>
     <h3>Диски <small>($300)</small></h3>
     <div class="opts" id="rimList"></div>
     <h3>Спойлер <small>($400)</small></h3>
     <div class="opts" id="spoilerOpts"></div>
+    </div>
     <h3>Прокачка</h3>
     <div id="upgList"></div>
     <h3>Своя 3D-модель <small>(.glb из Meshy, бесплатно)</small></h3>
@@ -211,6 +213,7 @@
       <button class="small secondary" id="btnPropDel">Убрать декорацию</button>
     </div>
     <div class="opts" style="margin-top:8px" id="slotList"></div>
+    <div style="display:none"><!-- винил и рисунок скрыты по той же причине -->
     <h3>Винил</h3>
     <div class="opts" id="vinylList"></div>
     <h3>Свой рисунок поверх винила <small>(бесплатно)</small></h3>
@@ -237,6 +240,7 @@
       <button class="small secondary" data-preset="clear">Очистить рисунок</button>
     </div>
     <div class="keys">Кисть: рисуйте мышью. Фигуры: выберите фигуру, цвет и размер, кликните по холсту. Холст: слева зад машины, справа перед; верхняя часть — крыша и капот, середина — борта.</div>
+    </div>
     <button id="btnGarageBack">Готово</button>
   </div>
 </div>
