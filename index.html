@@ -1363,7 +1363,6 @@ class Vehicle {
       for (let i = 0; i < pos.count; i++) { tmp.fromBufferAttribute(pos, i); const d = tmp.distanceTo(lp) * sc; if (d < R) { const k = strength * (1 - d / R) * (1 - d / R) / sc; pos.setXYZ(i, tmp.x + ld.x * k, tmp.y + ld.y * k * 0.5, tmp.z + ld.z * k); changed = true; } }
       if (changed) { pos.needsUpdate = true; o.geometry.computeBoundingSphere(); }
     });
-    if (this.damage > 35 && !this.pull) this.pull = (Math.random() < 0.5 ? -1 : 1) * 0.08;
     if (this.damage > 60 && !this.wheelLost) this.loseWheel();
   }
   loseWheel() {
