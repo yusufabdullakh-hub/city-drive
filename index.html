@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>City Drive</title>
 <style>
   :root { --accent:#ffcc33; --panel:#141a26; --line:#2a3447; }
@@ -88,6 +88,41 @@
   body.dragover::after { content:"Отпустите .glb, чтобы загрузить модель"; position:fixed; inset:0; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:800; background:rgba(0,0,0,.6); border:4px dashed var(--accent); z-index:99; }
   .track { display:flex; justify-content:space-between; align-items:center; }
   .track small { opacity:.7; font-weight:400; }
+
+  /* ---------- телефон: сенсорные кнопки ---------- */
+  #touch, #rotate { display:none; }
+  body.touch { -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+  body.touch canvas#view, body.touch #hud { touch-action:none; }
+  body.touch #touch { display:block; }
+  body.touch .hint, body.touch .pconly, body.touch #btnPhone { display:none !important; }
+  .tb { position:absolute; pointer-events:auto; display:flex; align-items:center; justify-content:center; margin:0; padding:0; width:auto; color:#fff; background:rgba(20,26,38,.55); border:2px solid rgba(255,255,255,.35); border-radius:18px; font-size:30px; font-weight:800; touch-action:none; -webkit-tap-highlight-color:transparent; }
+  .tb.on { background:rgba(255,204,51,.75); color:#111; }
+  .tb.sm { width:46px; height:42px; font-size:20px; border-radius:12px; top:8px; }
+  #tL { left:calc(14px + env(safe-area-inset-left)); bottom:16px; width:92px; height:92px; }
+  #tR { left:calc(118px + env(safe-area-inset-left)); bottom:16px; width:92px; height:92px; }
+  #tGas { right:calc(14px + env(safe-area-inset-right)); bottom:16px; width:92px; height:128px; background:rgba(60,160,80,.55); }
+  #tBrake { right:calc(118px + env(safe-area-inset-right)); bottom:16px; width:92px; height:92px; background:rgba(200,60,60,.55); }
+  #tHand { right:calc(118px + env(safe-area-inset-right)); bottom:118px; width:92px; height:44px; font-size:15px; }
+  #tNitro { right:calc(14px + env(safe-area-inset-right)); bottom:154px; width:92px; height:40px; font-size:15px; }
+  body.touch #btnGear { left:calc(222px + env(safe-area-inset-left)) !important; bottom:16px !important; padding:12px 12px !important; font-size:15px !important; }
+  body.touch #minimap { right:auto; bottom:auto; left:calc(12px + env(safe-area-inset-left)); top:58px; width:118px; height:118px; }
+  body.touch .racebox { left:calc(142px + env(safe-area-inset-left)); top:54px; font-size:13px; }
+  body.touch .racebox .time { font-size:24px; } body.touch .racebox .pos { font-size:18px; }
+  body.touch .jobbox { left:calc(142px + env(safe-area-inset-left)); top:100px; max-width:260px; font-size:12px; }
+  body.touch .jobbox .t { font-size:14px; }
+  body.touch .moneybox { right:calc(14px + env(safe-area-inset-right)); top:8px; }
+  body.touch .moneybox .money { font-size:20px; }
+  body.touch .speedbox { right:auto; left:50%; transform:translateX(-50%); bottom:10px; text-align:center; }
+  body.touch .speed { font-size:40px; } body.touch .gear { font-size:14px; }
+  body.touch .msg { font-size:54px; top:22%; } body.touch .float { font-size:18px; top:36%; }
+  body.touch #phone { left:50%; transform:translateX(-50%); bottom:auto; top:8px; width:330px; max-height:calc(100vh - 16px); overflow:auto; padding:10px; z-index:20; }
+  body.touch .panel { min-width:0; width:min(560px,94vw); padding:14px 16px; max-height:96vh; -webkit-overflow-scrolling:touch; }
+  body.touch .overlay.side .panel { width:46vw; margin:6px; max-height:calc(100vh - 12px); }
+  body.touch h1 { font-size:28px; } body.touch .sub { font-size:12px; margin-bottom:8px; } body.touch h3 { margin:10px 0 6px; }
+  body.touch button { padding:11px 12px; font-size:15px; margin:6px 0; }
+  body.touch #livery { width:100%; height:auto; }
+  body.touch .grid2 .carcard { padding:8px; }
+  @media (orientation:portrait) { body.touch #rotate { display:flex; position:fixed; inset:0; z-index:99; background:#05080f; align-items:center; justify-content:center; text-align:center; font-size:22px; font-weight:800; padding:30px; line-height:1.5; } }
 </style>
 </head>
 <body>
@@ -101,14 +136,30 @@
   <div class="msg" id="msg"></div>
   <div class="float" id="float"></div>
   <div class="hint">T — телефон (работа) · E — заправка · WASD — езда · Space — ручник · Shift — нитро · P — парковка · R — сброс · C — камера · N — ночь · Esc — меню</div>
+  <div id="touch">
+    <div class="tb sm" data-tap="Escape" style="left:calc(12px + env(safe-area-inset-left))">⏸</div>
+    <div class="tb sm" data-tap="KeyC" style="left:calc(64px + env(safe-area-inset-left))">🎥</div>
+    <div class="tb sm" data-tap="KeyR" style="left:calc(116px + env(safe-area-inset-left))">↺</div>
+    <div class="tb sm" data-tap="KeyT" style="left:calc(168px + env(safe-area-inset-left))">📱</div>
+    <div class="tb sm" data-tap="KeyE" style="left:calc(220px + env(safe-area-inset-left))">⛽</div>
+    <div class="tb sm" data-tap="KeyP" style="left:calc(272px + env(safe-area-inset-left))">P</div>
+    <div class="tb sm" data-tap="KeyN" style="left:calc(324px + env(safe-area-inset-left))">🌙</div>
+    <div class="tb" id="tL" data-hold="ArrowLeft">◀</div>
+    <div class="tb" id="tR" data-hold="ArrowRight">▶</div>
+    <div class="tb" id="tBrake" data-hold="ArrowDown">■</div>
+    <div class="tb" id="tGas" data-hold="ArrowUp">▲</div>
+    <div class="tb" id="tHand" data-hold="Space">РУЧНИК</div>
+    <div class="tb" id="tNitro" data-hold="ShiftLeft">NITRO</div>
+  </div>
   <button id="btnGear" style="position:absolute;left:170px;bottom:52px;width:auto;padding:10px 16px;font-size:16px;pointer-events:auto;border-radius:14px">D  вперёд</button>
   <button id="btnPhone" style="position:absolute;left:24px;bottom:52px;width:auto;padding:10px 16px;font-size:16px;pointer-events:auto;border-radius:14px">📱 Телефон</button>
 </div>
 <canvas id="minimap" width="400" height="400"></canvas>
+<div id="rotate">📱↻<br>Поверните телефон боком</div>
 
 <div class="overlay on" id="menu">
   <div class="panel">
-    <h1>CITY <span>DRIVE</span> <small style="font-size:14px;opacity:.5">v25</small></h1>
+    <h1>CITY <span>DRIVE</span> <small style="font-size:14px;opacity:.5">v27</small></h1>
     <div class="sub">Три зоны: зимний город, мегаполис и пустыня. Гараж, покраска, прокачка. Руль, геймпад, клавиатура. Деньги: <span class="money" id="menuMoney"></span></div>
     <button id="btnGarage">🔧 Гараж (машины, покраска, прокачка, свои 3D-модели)</button>
     <button class="secondary" id="btnNight">🌙 Ночь</button>
@@ -121,10 +172,10 @@
     </div>
     <h3>Гонки (2 круга, 3 соперника)</h3>
     <div id="trackList"></div>
-    <button class="secondary" id="btnSettings">🎮 Настройка руля / геймпада</button>
+    <button class="secondary pconly" id="btnSettings">🎮 Настройка руля / геймпада</button>
     <div class="status" id="menuGp"></div>
     <div class="keys" id="bestTime"></div>
-    <div class="keys"><kbd>Shift</kbd> нитро · <kbd>N</kbd> день/ночь · <kbd>W</kbd>/<kbd>↑</kbd> газ · <kbd>S</kbd>/<kbd>↓</kbd> тормоз/назад · <kbd>A</kbd><kbd>D</kbd> руль · <kbd>Space</kbd> ручник · <kbd>R</kbd> сброс · <kbd>C</kbd> камера · <kbd>M</kbd> звук · <kbd>F</kbd> полный экран</div>
+    <div class="keys pconly"><kbd>Shift</kbd> нитро · <kbd>N</kbd> день/ночь · <kbd>W</kbd>/<kbd>↑</kbd> газ · <kbd>S</kbd>/<kbd>↓</kbd> тормоз/назад · <kbd>A</kbd><kbd>D</kbd> руль · <kbd>Space</kbd> ручник · <kbd>R</kbd> сброс · <kbd>C</kbd> камера · <kbd>M</kbd> звук · <kbd>F</kbd> полный экран</div>
   </div>
 </div>
 
@@ -200,7 +251,7 @@
   <div class="panel">
     <h2>Пауза</h2>
     <button id="btnResume">Продолжить</button>
-    <button class="secondary" id="btnSettings2">Настройка руля</button>
+    <button class="secondary pconly" id="btnSettings2">Настройка руля</button>
     <button class="secondary" id="btnToMenu">В главное меню</button>
   </div>
 </div>
@@ -237,8 +288,12 @@
 
 <script src="models.js?v=11"></script>
 <script src="assets.js?v=12"></script>
-<script src="cars_1.js?v=1"></script>
-<script src="cars_2.js?v=1"></script>
+<script>
+// Телефон: сенсорный экран. ?mobile включает режим принудительно, ?pc выключает.
+window.MOBILE = !/[?&]pc\b/.test(location.search) && (/[?&]mobile\b/.test(location.search) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && matchMedia('(pointer:coarse)').matches));
+if (window.MOBILE) document.body.classList.add('touch');
+else document.write('<script src="cars_1.js?v=1"><\/script><script src="cars_2.js?v=1"><\/script>'); // на телефоне тяжёлые модели не грузим
+</script>
 <script src="cars_3.js?v=1"></script>
 <script src="almaty.js?v=5"></script>
 <script src="tiles.js?v=2"></script>
@@ -321,11 +376,12 @@ function addMoney(n, why) { save.money += n; persist(); if (why) showFloat((n >=
 
 // ============================================================ Сцена
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const MOBILE = !!window.MOBILE;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(ZONES.city.sky, 180, 700);
@@ -339,7 +395,7 @@ scene.add(sky);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.3, 2500);
 const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x5a6a4a, 0.75); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2d8, 1.4);
-sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+sun.castShadow = true; sun.shadow.mapSize.set(MOBILE ? 1024 : 4096, MOBILE ? 1024 : 4096);
 const sc = sun.shadow.camera; sc.left = -110; sc.right = 110; sc.top = 110; sc.bottom = -110; sc.near = 10; sc.far = 400; sun.shadow.bias = -0.0008;
 scene.add(sun, sun.target);
 const composer = new EffectComposer(renderer);
@@ -348,7 +404,7 @@ if (false && window.ASSETS) { ssaoPass = new SSAOPass(scene, camera, innerWidth,
 else composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.6, 0.9); composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
-function render() { sky.position.copy(camera.position); composer.render(); }
+function render() { sky.position.copy(camera.position); if (MOBILE) renderer.render(scene, camera); else composer.render(); }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (typeof composer !== 'undefined') composer.setSize(innerWidth, innerHeight); if (ssaoPass) ssaoPass.setSize(innerWidth, innerHeight); });
 const o3 = new THREE.Object3D();
 function instanced(geo, mat, list, place) { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((it, k) => { place(it); o3.updateMatrix(); m.setMatrixAt(k, o3.matrix); }); m.castShadow = true; scene.add(m); return m; }
@@ -961,7 +1017,7 @@ async function ensureOriginal(id) {
   if (originalModels[id] !== undefined || !/^https?:/.test(location.protocol) || !CARS.some(c => c.id === id)) return;
   showFloat('Загрузка модели…');
   try {
-    const r = await fetch('models/original/' + id + '.glb'); if (!r.ok) throw new Error(r.status);
+    const r = await fetch((MOBILE ? 'models/' : 'models/original/') + id + '.glb'); // на телефоне — лёгкая копия только для машины игрока if (!r.ok) throw new Error(r.status);
     const buf = await r.arrayBuffer(); const scene = await parseGlb(buf);
     scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) { o.material.envMapIntensity = 1; o.material.roughness = Math.max(0.25, o.material.roughness || 0.5); } } });
     originalModels[id] = { scene, flip: false }; originalOrder.push(id);
@@ -1122,6 +1178,7 @@ async function loadBuiltinCars() {
         try { if (o.geometry.attributes.position.count < 700000) { const mg = BufferGeometryUtils.mergeVertices(o.geometry, 1e-4); mg.computeVertexNormals(); o.geometry = mg; } } catch (e) { console.warn('smooth', id, e); } } } });
     builtinModels[id] = { scene: g.scene, flip: !!(window.CARS_MESHY.flip || {})[id] }; res();
   }, e => { console.warn('builtin car', id, e); res(); }))));
+  if (MOBILE) for (const id in liteModels) if (!builtinModels[id]) builtinModels[id] = liteModels[id]; // телефон: вместо тяжёлых моделей лёгкие
 }
 const parseGlb = buf => new Promise((res, rej) => gltfLoader.parse(buf, '', g => res(g.scene), rej));
 function normalizeModel(scene, target, flip, byHeight) {
@@ -1863,7 +1920,7 @@ class GraphAI {
 function osmSpawnParked() {
   const colors = [0x3a6fd8, 0xe8e8e8, 0x2f2f2f, 0xf0b030, 0x3fb36a, 0x9a4fd0, 0xd9d9d9, 0x5577aa, 0xcc7744, 0x66aacc, 0x8b0000, 0x202a44];
   const pool = ['sedan', 'sedan', 'suv', 'muscle', 'sport', 'taxi'];
-  for (const q of osm.parkSpots || []) {
+  for (const q of (MOBILE ? (osm.parkSpots || []).filter((_, i) => i % 2 === 0) : osm.parkSpots || [])) {
     const spec = carById(pool[Math.floor(Math.random() * pool.length)]), service = spec.id === 'taxi';
     const v = new Vehicle(spec, { color: service ? spec.color : colors[Math.floor(Math.random() * colors.length)], noPaint: service, rim: 0x222222, custom: customModels[spec.id] || liteModels[spec.id] || builtinModels[spec.id] || null });
     v.reset(q[0], OSM_Z + q[1], q[2]); v.locked = true; v.parked = true; vehicles.push(v);
@@ -2036,7 +2093,7 @@ function updateJob(dt) {
 function jobHud() {
   if (!inOSM()) return '';
   const fuel = player.fuel === undefined ? '' : '';
-  if (!job.type) return '<div class="t">Работа</div><div>T — телефон: такси, автобус, грузы</div>';
+  if (!job.type) return '<div class="t">Работа</div><div>' + (MOBILE ? '📱' : 'T') + ' — телефон: такси, автобус, грузы</div>';
   const d = Math.round(jobDist());
   if (job.type === 'fuel') return '<div class="t">⛽ Заправка</div><div>' + d + ' м · ' + (jobDist() < 7 ? 'нажмите E' : 'подъезжайте к АЗС') + '</div>';
   if (job.type === 'taxi') return '<div class="t">🚕 Такси</div><div>' + (job.stage === 0 ? 'Пассажир у «' + job.data.fromName + '»' : 'Везём в «' + job.data.toName + '»') + '</div><div>' + d + ' м · ' + Math.round(job.t) + ' с</div>';
@@ -2100,7 +2157,7 @@ function startFreeOSM() {
     player = buildPlayer(); vehicles.push(player);
     const sp = osm.spawn, e = sp.adj[0], dx = e.n.x - sp.x, dz = e.n.z - sp.z, L = Math.hypot(dx, dz) || 1;
     player.reset(sp.x + dx / L * 6 - dz / L * 2.5, OSM_Z + sp.z + dz / L * 6 + dx / L * 2.5, Math.atan2(dx, dz));
-    osmSpawnTraffic(48); osmSpawnParked(); player.fuel = carSave(save.car).fuel === undefined ? 0.6 : carSave(save.car).fuel; job.type = null; setJobMarker(null);
+    osmSpawnTraffic(MOBILE ? 20 : 48); osmSpawnParked(); player.fuel = carSave(save.car).fuel === undefined ? 0.6 : carSave(save.car).fuel; job.type = null; setJobMarker(null);
     freeStats = { dist: 0, drift: 0 }; parking = null; if (parkMarker) parkMarker.visible = false;
     state.mode = 'free'; beginPlay();
   });
@@ -2113,7 +2170,7 @@ function startFree(zoneKey) {
     player = buildPlayer(); vehicles.push(player);
     const mid = Math.floor(z.grid / 2);
     player.reset(nodeX(z, mid) - 4, nodeZ(z, mid) + 20, 0);
-    spawnTraffic(z, Math.min(28, Math.round(z.grid * z.grid * 0.16) + 2)); spawnParked(z);
+    spawnTraffic(z, Math.min(MOBILE ? 14 : 28, Math.round(z.grid * z.grid * 0.16) + 2)); spawnParked(z);
     freeStats = { dist: 0, drift: 0 }; parking = null; if (parkMarker) parkMarker.visible = false;
     state.mode = 'free'; beginPlay();
   });
@@ -2348,14 +2405,14 @@ function updateHud() {
   $('hudMoney').textContent = '$' + save.money + (player.damage > 2 ? '  · повреждения ' + Math.round(player.damage) + '%' : '');
   const fb = $('fuelBar'); if (player.fuel === undefined || !inOSM()) { fb.parentElement.parentElement.style.display = 'none'; } else { fb.parentElement.parentElement.style.display = ''; fb.style.width = Math.round(player.fuel * 100) + '%'; const consKm = player.spec.body.l > 7 ? 0.30 : 0.10; $('fuelTxt').textContent = Math.round(player.fuel * 50 / consKm) + ' км (' + (player.fuel * 50).toFixed(1) + ' л)' + (player.fuel <= 0.02 ? ' · E — эвакуатор' : ''); }
   $('jobbox').innerHTML = jobHud();
-  $('nitroBox').style.display = player.nitroCap > 0 ? 'block' : 'none'; if (player.nitroCap > 0) $('nitroBar').style.width = (player.nitroFuel / player.nitroCap * 100) + '%';
+  $('nitroBox').style.display = player.nitroCap > 0 ? 'block' : 'none'; if (MOBILE) $('tNitro').style.display = player.nitroCap > 0 ? 'flex' : 'none'; if (player.nitroCap > 0) $('nitroBar').style.width = (player.nitroFuel / player.nitroCap * 100) + '%';
   if (inOSM()) { const st = osmStreetName(), poi = osmNearbyPOI(); $('zoneName').innerHTML = osm.data.name + (st ? ' · ' + st : '') + ' · ' + player.spec.name + (poi ? '<br><span style="color:#ffcc33">рядом: ' + poi + '</span>' : ''); } else $('zoneName').textContent = zoneAt(player.x).name + ' · ' + player.spec.name;
   if (race) {
     const r = rankings(), pos = r.findIndex(e => e.k === 0) + 1, p = race.progress[0];
     $('racebox').innerHTML = `<div class="time">${fmt(race.time)}</div><div class="pos">${pos} / ${race.cars.length} место</div><div>${track.name} · круг ${Math.min(p.lap + 1, LAPS)}/${LAPS} · чекпоинт ${p.nextCp === 0 ? track.route.length : p.nextCp}/${track.route.length}</div>`;
   } else if (inOSM()) $('racebox').innerHTML = `<div>Свободная езда · Алматы</div><div style="font-size:14px;opacity:.8">дрифт: ${Math.floor(freeStats.drift)}</div>`;
   else $('racebox').innerHTML = `<div>Свободная езда</div><div style="font-size:14px;opacity:.8">дрифт: ${Math.floor(freeStats.drift)} · до бонуса ${Math.max(0, Math.round(1000 - freeStats.dist))} м</div>` + (parking ? `<div class="pos">Парковка · ${parking.t.toFixed(0)} с · ${Math.round(Math.hypot(player.x - parking.slot.x, player.z - parking.slot.z))} м</div>` : `<div style="font-size:14px;opacity:.8">P — задание на парковку</div>`);
-  $('gpstate').textContent = gp ? '🎮 ' + gp.id.slice(0, 36) + (wheelCfg.gas ? '' : ' · педали не настроены') : '⌨ клавиатура';
+  $('gpstate').textContent = gp ? '🎮 ' + gp.id.slice(0, 36) + (wheelCfg.gas ? '' : ' · педали не настроены') : MOBILE ? '' : '⌨ клавиатура';
   if (inOSM()) { mctx.setTransform(1, 0, 0, 1, 0, 0); osmMinimap(400); return; }
   mctx.setTransform(2, 0, 0, 2, 0, 0);
   const z = zoneAt(player.x), W = 200, scale = W / (z.grid * CELL + ROAD * 2 + 20), ox = W / 2, oz = W / 2;
@@ -2567,6 +2624,20 @@ $('steerInvert').onchange = e => { wheelCfg.invert = e.target.checked; saveCfg()
 $('steerSens').oninput = e => { wheelCfg.sens = +e.target.value; saveCfg(); };
 document.querySelectorAll('[data-assign]').forEach(b => b.onclick = () => startAssign(b.dataset.assign));
 addEventListener('gamepadconnected', pollGamepad);
+// ---------- сенсорные кнопки (телефон)
+if (MOBILE) {
+  const goFull = () => { try { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (e) { } };
+  document.querySelectorAll('[data-hold]').forEach(b => {
+    const code = b.dataset.hold;
+    const down = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (er) { } keys[code] = true; b.classList.add('on'); };
+    const up = e => { e.preventDefault(); keys[code] = false; b.classList.remove('on'); };
+    b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  });
+  document.querySelectorAll('[data-tap]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); onKey(b.dataset.tap); }));
+  document.querySelectorAll('[data-free], #trackList, #btnGarage').forEach(b => b.addEventListener('click', goFull));
+  addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) for (const k in keys) keys[k] = false; });
+}
 refreshMenu();
 kenneyLoad().catch(e => console.error('kenney', e)).then(() => loadAssets()).catch(e => console.error('assets', e)).then(() => loadBuiltinCars()).catch(e => console.error('cars', e)).then(() => { buildWorld(); worldReady = true; applyTime(); loadAllCustom(); });
 
