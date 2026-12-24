@@ -364,6 +364,7 @@ const CARS = [
   { id: 'truck', name: 'Фура Mercedes Actros', maxSpeed: 32, accel: 4.5, grip: 7, brake: 16, color: 0xc0392b, body: { w: 2.5, l: 15, wr: 0.52, wx: 1.15, wz: 5.6, wheels: [[-1.15, 5.6], [1.15, 5.6], [-1.15, 3.0], [1.15, 3.0], [-1.15, -4.0], [1.15, -4.0], [-1.15, -5.4], [1.15, -5.4]] } },
   { id: 'super', name: 'Bugatti Bolide', maxSpeed: 86, accel: 20, grip: 10, brake: 30, color: 0x9a4fd0, body: { w: 2.0, l: 4.5, h: 0.42, y: 0.42, cab: { l: 1.5, h: 0.38, z: -0.6 }, wr: 0.36, wx: 0.95, wz: 1.4 } },
 ];
+const MOTO = { id: 'moto', name: 'Мотоцикл', moto: true, maxSpeed: 58, accel: 15, grip: 8.5, brake: 26, color: 0xd02020, body: { w: 0.8, l: 2.1, wr: 0.32 } }; // стоит по городу, можно угнать; в гараже его нет
 const carById = id => CARS.find(c => c.id === id) || CARS[1];
 const KCAR = { hatch: 'hatchback-sports', sedan: 'sedan', suv: 'suv', pickup: 'truck', muscle: 'sedan-sports', sport: 'race', super: 'race-future', taxi: 'taxi', bus: 'van', truck: 'truck-flat', police: 'police', luxury: 'suv-luxury', delivery: 'delivery', ambulance: 'ambulance', fire: 'firetruck', garbage: 'garbage-truck' };
 const KSCALE = 1.65;
@@ -814,11 +815,35 @@ function projectUV(geo, len, width, hMax) { // UV: бока — (вдоль, в�
 }
 const taxiTex = canvasTex(128, 32, g => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, 128, 32); g.fillStyle = '#000'; g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TAXI', 64, 17); });
 const rimTex = canvasTex(128, 128, g => { g.fillStyle = '#1a1a1a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#cfcfd4'; g.beginPath(); g.arc(64, 64, 44, 0, 7); g.fill(); g.fillStyle = '#2a2a2e'; for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; g.beginPath(); g.ellipse(64 + Math.cos(a) * 26, 64 + Math.sin(a) * 26, 11, 7, a, 0, 7); g.fill(); } g.fillStyle = '#eeeeee'; g.beginPath(); g.arc(64, 64, 8, 0, 7); g.fill(); });
+function makeMoto(spec, opt, g, body, hl, tl) { // мотоцикл собирается из простых деталей
+  const wr = spec.body.wr, paint = new THREE.MeshStandardMaterial({ color: opt.color, metalness: 0.5, roughness: 0.35 }), dark = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.8 }), rubber = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.95 }), chrome = new THREE.MeshStandardMaterial({ color: 0xd8d8dc, metalness: 1, roughness: 0.2 });
+  const add = (geo, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = true; body.add(m); return m; };
+  const wheels = [];
+  for (const [z, front] of [[0.72, true], [-0.72, false]]) {
+    const pivot = new THREE.Group(); pivot.position.set(0, wr, z); const spinner = new THREE.Group(); pivot.add(spinner); body.add(pivot);
+    const tg = new THREE.CylinderGeometry(wr, wr, 0.14, 20); tg.rotateZ(Math.PI / 2); const t = new THREE.Mesh(tg, rubber); t.castShadow = true; spinner.add(t);
+    const rg = new THREE.CylinderGeometry(wr * 0.6, wr * 0.6, 0.15, 12); rg.rotateZ(Math.PI / 2); spinner.add(new THREE.Mesh(rg, chrome));
+    wheels.push({ pivot, mesh: spinner, front });
+  }
+  add(new THREE.BoxGeometry(0.2, 0.26, 1.05), dark, 0, 0.56, -0.02);          // рама
+  add(new THREE.BoxGeometry(0.3, 0.3, 0.42), dark, 0, 0.42, 0.02);            // двигатель
+  add(new THREE.BoxGeometry(0.34, 0.26, 0.52), paint, 0, 0.84, 0.16);         // бак
+  add(new THREE.BoxGeometry(0.3, 0.1, 0.62), dark, 0, 0.82, -0.4);            // сиденье
+  add(new THREE.BoxGeometry(0.22, 0.14, 0.34), paint, 0, 0.8, -0.78, 0.25);   // хвост
+  add(new THREE.BoxGeometry(0.2, 0.05, 0.4), paint, 0, wr * 2 + 0.06, 0.72);  // крыло
+  for (const sx of [-0.09, 0.09]) add(new THREE.BoxGeometry(0.05, 0.72, 0.05), chrome, sx, 0.66, 0.64, -0.3); // вилка
+  add(new THREE.BoxGeometry(0.64, 0.05, 0.05), dark, 0, 1.04, 0.5);            // руль
+  add(new THREE.SphereGeometry(0.1, 12, 10), hl, 0, 0.9, 0.7);                 // фара
+  add(new THREE.BoxGeometry(0.14, 0.07, 0.05), tl, 0, 0.84, -0.96);            // стоп-сигнал
+  const eg = new THREE.CylinderGeometry(0.05, 0.06, 0.8, 10); eg.rotateX(Math.PI / 2); add(eg, chrome, 0.2, 0.4, -0.5);
+  return { group: g, body, wheels, tailMat: tl, headMat: hl, wr };
+}
 function makeCar(spec, opt) {
   const b = spec.body, pr = PROFILES[spec.id] || PROFILES.sedan, l = b.l, w = b.w;
   const g = new THREE.Group(); const body = new THREE.Group(); g.add(body);
   const hl = new THREE.MeshStandardMaterial({ color: 0xfff6c0, emissive: 0xfff2a0, emissiveIntensity: 0.9 });
   const tl = new THREE.MeshStandardMaterial({ color: 0x661111, emissive: 0xff2020, emissiveIntensity: 0.15 });
+  if (spec.moto) return makeMoto(spec, opt, g, body, hl, tl);
   if (opt.custom) {
     body.add(normalizeModel(opt.custom.scene.clone(), l, opt.custom.flip));
     return { group: g, body, wheels: [], tailMat: tl, headMat: hl, wr: b.wr };
@@ -1382,7 +1407,7 @@ class Vehicle {
   }
   sync() {
     this.mesh.position.set(this.x, -(this.sinkY || 0), this.z); this.mesh.rotation.y = this.h; if (this.sinkY) this.body.rotation.x = -this.sinkY * 0.25;
-    this.body.rotation.z = clamp(this.vl * 0.012, -0.08, 0.08);
+    this.body.rotation.z = this.spec.moto ? clamp(-this.steer * Math.min(1, Math.abs(this.vf) / 10) * 1.1, -0.55, 0.55) : clamp(this.vl * 0.012, -0.08, 0.08);
     for (const w of this.wheels) { w.pivot.rotation.y = w.front ? this.steer : 0; w.mesh.rotation.x = this.spin; }
     this.tailMat.emissiveIntensity = (this.input.brake > 0.05 || this.input.hand) ? 1.2 : 0.15;
   }
@@ -1946,8 +1971,9 @@ class GraphAI {
 function osmSpawnParked() {
   const colors = [0x3a6fd8, 0xe8e8e8, 0x2f2f2f, 0xf0b030, 0x3fb36a, 0x9a4fd0, 0xd9d9d9, 0x5577aa, 0xcc7744, 0x66aacc, 0x8b0000, 0x202a44];
   const pool = ['sedan', 'sedan', 'suv', 'muscle', 'sport', 'taxi'];
+  let pk = 0;
   for (const q of (MOBILE ? (osm.parkSpots || []).filter((_, i) => i % 2 === 0) : osm.parkSpots || [])) {
-    const spec = carById(pool[Math.floor(Math.random() * pool.length)]), service = spec.id === 'taxi';
+    const spec = pk++ % 4 === 1 ? MOTO : carById(pool[Math.floor(Math.random() * pool.length)]), service = spec.id === 'taxi';
     const v = new Vehicle(spec, { color: service ? spec.color : colors[Math.floor(Math.random() * colors.length)], noPaint: service, rim: 0x222222, custom: customModels[spec.id] || liteModels[spec.id] || builtinModels[spec.id] || null });
     v.reset(q[0], OSM_Z + q[1], q[2]); v.locked = true; v.parked = true; vehicles.push(v);
   }
@@ -2036,12 +2062,13 @@ let player, ais = [], traffic = [], race = null, gates = [], arrow = null, track
 const hud = $('hud'), minimap = $('minimap'), mctx = minimap.getContext('2d');
 let freeStats = { dist: 0, drift: 0 };
 
+let ownCar = null; // своя машина из гаража (угнанные в сохранение не попадают)
 function buildPlayer() {
   const spec = carById(save.car), cs = carSave(spec.id);
   const rim = RIMS.find(r => r.id === cs.rim) || RIMS[0];
   const v = new Vehicle(spec, { color: cs.color, map: composePaint(cs.color), rim: rim.color, spoiler: cs.spoiler, upg: cs, custom: customModels[spec.id] || originalModels[spec.id] || builtinModels[spec.id] || null, player: true });
   if (cs.vinyl && cs.vinyl !== 'none' || cs.livery) applyVinyl(v, composeVinyl(cs.vinyl));
-  return v;
+  ownCar = v; return v;
 }
 function clearWorld() {
   leaveFoot();
@@ -2136,15 +2163,15 @@ function refuel() {
   if (cost <= 0) return showFloat('Бак полный');
   if (save.money < cost) { const can = Math.floor(save.money / 1.8); if (can <= 0) return showFloat('Нет денег на топливо'); player.fuel += can / 50; addMoney(-Math.round(can * 1.8), 'заправка ' + can + ' л'); }
   else { player.fuel = 1; addMoney(-cost, 'заправка ' + Math.round(liters) + ' л'); }
-  carSave(save.car).fuel = player.fuel; persist(); if (job.type === 'fuel') { job.type = null; setJobMarker(null); }
+  (player === ownCar ? carSave(save.car) : {}).fuel = player.fuel; persist(); if (job.type === 'fuel') { job.type = null; setJobMarker(null); }
 }
-function towTruck() { if (player.fuel > 0.02) return; addMoney(-60, 'эвакуатор и 10 л топлива'); player.fuel = 0.2; carSave(save.car).fuel = player.fuel; persist(); showMsg('Эвакуатор', 1); }
+function towTruck() { if (player.fuel > 0.02) return; addMoney(-60, 'эвакуатор и 10 л топлива'); player.fuel = 0.2; (player === ownCar ? carSave(save.car) : {}).fuel = player.fuel; persist(); showMsg('Эвакуатор', 1); }
 function spawnParked(zone) {
   const colors = [0x3a6fd8, 0xe8e8e8, 0x2f2f2f, 0xf0b030, 0x3fb36a, 0x9a4fd0, 0xd9d9d9, 0x5577aa, 0xcc7744, 0x66aacc, 0xf5c518];
   const pool = ['sedan', 'suv', 'taxi', 'sport', 'muscle'];
   zone.slots.forEach((sl, k) => {
     if (Math.random() > 0.4) return;
-    const spec = carById(pool[Math.floor(Math.random() * pool.length)]);
+    const spec = Math.random() < 0.25 ? MOTO : carById(pool[Math.floor(Math.random() * pool.length)]);
     const service = ['taxi'].includes(spec.id);
     const v = new Vehicle(spec, { color: service ? spec.color : colors[Math.floor(Math.random() * colors.length)], noPaint: service, rim: 0x222222, custom: customModels[spec.id] || builtinModels[spec.id] || null });
     v.reset(sl.x, sl.z, sl.h); v.locked = true; v.parked = true; vehicles.push(v);
@@ -2742,12 +2769,29 @@ function exitCar() {
   if (Math.abs(player.vf) > 1.5) { showFloat('Сначала остановитесь'); return; }
   const p = makePed(), side = player.spec.body.w / 2 + 0.75;
   foot = { x: player.x + Math.cos(player.h) * side, z: player.z - Math.sin(player.h) * side, h: player.h, cam: player.h, ph: 0, mesh: p.mesh, legs: p.legs, arms: p.arms };
-  scene.add(foot.mesh); player.vf = player.vl = 0; Object.assign(player.input, { throttle: 0, brake: 0, steer: 0, hand: true, nitro: false });
+  setRider(player, false); scene.add(foot.mesh); player.vf = player.vl = 0; Object.assign(player.input, { throttle: 0, brake: 0, steer: 0, hand: true, nitro: false });
   stick.x = stick.y = 0; document.body.classList.add('foot'); footCollide(); showFloat(MOBILE ? 'Вы вышли из машины' : 'Вы вышли. G — сесть в машину');
+}
+function setRider(v, on) { // на мотоцикле водителя видно
+  if (v.rider) { v.body.remove(v.rider); v.rider = null; }
+  if (!on || !v.spec.moto) return;
+  const p = makePed(); p.mesh.position.set(0, -0.02, -0.38); p.legs.forEach((l, k) => { l.rotation.x = -1.15; l.position.x = k ? 0.2 : -0.2; }); p.arms.forEach(a => { a.rotation.x = -1.2; });
+  p.mesh.rotation.x = 0.18; v.rider = p.mesh; v.body.add(p.mesh);
 }
 function enterCar() {
   if (!foot) return;
-  if (carDist(player, foot.x, foot.z) > 2.6) { showFloat('Подойдите к своей машине'); return; }
+  let best = null, bd = 1e9;
+  for (const v of vehicles) { const d = carDist(v, foot.x, foot.z) - v.spec.body.w / 2; if (d < 1.7 && d < bd) { bd = d; best = v; } }
+  if (!best) { showFloat('Подойдите к машине или мотоциклу'); return; }
+  if (best !== player) { // угон: чужая машина или мотоцикл
+    if (Math.abs(best.vf) > 4) { showFloat('Машина едет слишком быстро'); return; }
+    traffic = traffic.filter(a => a.v !== best); ais = ais.filter(a => a.v !== best);
+    player.locked = true; player.parked = true;
+    if (player.lights) { for (const l of player.lights) { player.mesh.remove(l); if (l.target) player.mesh.remove(l.target); } player.lights = null; } // фары-прожекторы только у той машины, где игрок
+    best.setUpgrades(best.opt.upg || { eng: 0, tires: 0, brakes: 0 }); if (best.fuel === undefined) best.fuel = 0.5;
+    player = best; if (best !== ownCar) showFloat('Угон: ' + best.spec.name);
+  }
+  player.locked = false; player.parked = false; player.setLights(save.night); setRider(player, true);
   scene.remove(foot.mesh); foot = null; document.body.classList.remove('foot'); player.input.hand = false; snapCamera();
 }
 function leaveFoot() { if (foot) { scene.remove(foot.mesh); foot = null; } document.body.classList.remove('foot'); }
@@ -2814,8 +2858,8 @@ function frame(now) {
     const sdt = dt / 2;
     for (let s = 0; s < 2; s++) { for (const v of vehicles) v.update(sdt); separateCars(); }
     for (const v of vehicles) v.sync();
-    if (MOBILE) for (const v of vehicles) if (v !== player) v.mesh.visible = Math.hypot(v.x - me().x, v.z - me().z) < 170; // телефон: дальние машины не рисуем
-    if (race) updateRace(dt); else { updateFreeEconomy(dt); updateParking(dt); if (inOSM()) { osmUpdateWater(dt); updateJob(dt); if (player.fuel !== undefined && Math.random() < dt * 0.2) { carSave(save.car).fuel = player.fuel; } } }
+    if (MOBILE) for (const v of vehicles) v.mesh.visible = v === player || Math.hypot(v.x - me().x, v.z - me().z) < 170; // телефон: дальние машины не рисуем
+    if (race) updateRace(dt); else { updateFreeEconomy(dt); updateParking(dt); if (inOSM()) { osmUpdateWater(dt); updateJob(dt); if (player.fuel !== undefined && Math.random() < dt * 0.2) { (player === ownCar ? carSave(save.car) : {}).fuel = player.fuel; } } }
     if (foot) footCamera(dt); else updateCamera(dt); updateAtmosphere(me().x, dt); updateHud();
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').style.display = 'none'; }
   }
