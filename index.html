@@ -1949,6 +1949,7 @@ function osmBuild() {
   let sp = null, sd = 1e9; for (const n of osm.graph) { if (n.adj.some(e => e.lim >= 14)) { const d = Math.hypot(n.x, n.z); if (d < sd) { sd = d; sp = n; } } }
   osm.spawn = sp || osm.graph[0];
   osm.ready = true; osm.group = G; osm.inside = insideBuilding;
+  osm.roofAt = (x, z) => { const list = osm.bgrid.get(Math.floor(x / bcell) * 100000 + Math.floor(z / bcell)) || []; for (const b of list) if (x > b.minx && x < b.maxx && z > b.minz && z < b.maxz && inPoly(x, z, b.poly)) return b.h; return 0; }; // высота крыши под точкой
   applyCustomTrees();
   console.log('OSM city built in', Math.round(performance.now() - t0), 'ms; roads', D.roads.length, 'buildings', D.buildings.length, 'graph nodes', osm.graph.length, 'trees', trees.length);
 }
@@ -2864,7 +2865,7 @@ function updateCrime(dt) {
   updateCopField(dt);
   let dmin = 1e9; for (const c of cops) { updateCop(c, dt); dmin = Math.min(dmin, Math.hypot(c.v.x - p.x, c.v.z - p.z)); }
   const slow = foot ? true : Math.abs(player.vf) < 3;
-  if (dmin < 7 && slow && !(air && air.y > 2)) { crime.bust += dt; if (crime.bust > 2.5) { const take = Math.min(save.money, crime.loot); save.money -= take; persist(); showMsg('ПОЙМАН', 1.8); showFloat('Полиция забрала добычу: -$' + take); endChase(); return; } } else crime.bust = Math.max(0, crime.bust - dt);
+  if (dmin < 7 && slow && !(air && air.y > 2) && !(foot && foot.y > 2)) { crime.bust += dt; if (crime.bust > 2.5) { const take = Math.min(save.money, crime.loot); save.money -= take; persist(); showMsg('ПОЙМАН', 1.8); showFloat('Полиция забрала добычу: -$' + take); endChase(); return; } } else crime.bust = Math.max(0, crime.bust - dt);
   if (dmin > 160) { crime.lost += dt; if (crime.lost > 15) { showMsg('УШЁЛ!', 1.6); showFloat('Погоня окончена, добыча ваша: $' + crime.loot); endChase(); } } else crime.lost = 0;
 }
 // ---------- оружие и рынок
@@ -2909,6 +2910,7 @@ function updateMarket(dt) {
 function endChase() { for (const c of cops) { scene.remove(c.v.mesh); vehicles = vehicles.filter(v => v !== c.v); } cops = []; crime.wanted = false; crime.loot = 0; crime.bust = 0; crime.lost = 0; }
 
 // ============================================================ Вертолёт и самолёт
+const floorAt = (x, z) => (inOSM() && osm.roofAt) ? osm.roofAt(x, z - OSM_Z) : 0; // земля или крыша дома
 let crafts = [], air = null, strip = null; // air — аппарат, в котором сейчас игрок
 function makeHeli() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
@@ -2977,9 +2979,10 @@ function enterAir(c) {
   showFloat(c.type === 'heli' ? (MOBILE ? 'Вертолёт: ▲▼ высота, газ — вперёд, руль — поворот' : 'Вертолёт: Space вверх, Shift вниз, W вперёд, A/D поворот') : (MOBILE ? 'Самолёт: газ — разгон, ▲ — взлёт, ▼ — вниз' : 'Самолёт: W разгон, Space на себя (взлёт), Shift от себя')); snapCamera();
 }
 function exitAir() {
-  if (!air) return; if (air.y > 0.4 || Math.abs(air.speed) > 3) { showFloat('Сначала приземлитесь и остановитесь'); return; }
+  if (!air) return; if (air.y > (air.fl || 0) + 0.4 || Math.abs(air.speed) > 3) { showFloat('Сначала приземлитесь и остановитесь'); return; }
   const c = air, p = makePed(); air = null; document.body.classList.remove('air');
-  foot = { x: c.x + Math.cos(c.h) * 2.6, z: c.z - Math.sin(c.h) * 2.6, h: c.h, cam: c.h, ph: 0, mesh: p.mesh, legs: p.legs, arms: p.arms };
+  foot = { x: c.x + Math.cos(c.h) * 2.6, z: c.z - Math.sin(c.h) * 2.6, y: 0, h: c.h, cam: c.h, ph: 0, mesh: p.mesh, legs: p.legs, arms: p.arms };
+  if (c.fl > 1) { foot.y = c.fl; if (floorAt(foot.x, foot.z) < c.fl - 1) { foot.x = c.x; foot.z = c.z + 0.1; } } // вышли на крыше
   scene.add(foot.mesh); document.body.classList.add('foot'); refreshArmed(); footCollide();
 }
 const airInp = { throttle: 0, brake: 0, steer: 0, hand: false, nitro: false };
@@ -2987,13 +2990,13 @@ function updateAir(dt) {
   Object.assign(player.input, { throttle: 0, brake: 0, steer: 0, hand: true, nitro: false });
   readPlayerInput(dt, airInp); const c = air, up = (keys.Space || keys.KeyI) ? 1 : 0, dn = (keys.ShiftLeft || keys.ShiftRight || keys.KeyK) ? 1 : 0, st = airInp.steer, th = Math.max(airInp.throttle, keys.KeyW || keys.ArrowUp ? 1 : 0), br = airInp.brake;
   if (c.type === 'heli') {
-    const flying = c.y > 0.3; c.rot = lerp(c.rot, (flying || up || th) ? 1 : 0, Math.min(1, dt * 1.2));
+    const flying = c.y > (c.fl || 0) + 0.3; c.rot = lerp(c.rot, (flying || up || th) ? 1 : 0, Math.min(1, dt * 1.2));
     c.vy = lerp(c.vy, c.rot > 0.6 ? (up - dn) * 9 : 0, Math.min(1, dt * 2.5));
     const want = flying ? (th ? 46 : br ? -10 : 0) : 0; c.speed = lerp(c.speed, want, Math.min(1, dt * 0.9));
     if (flying) c.h += st * 1.3 * dt;
     c.pitch = lerp(c.pitch, flying ? -c.speed / 46 * 0.28 : 0, Math.min(1, dt * 3)); c.roll = lerp(c.roll, flying ? -st * 0.3 * Math.min(1, Math.abs(c.speed) / 15) : 0, Math.min(1, dt * 3));
   } else {
-    const ground = c.y <= 0.02; c.rot = lerp(c.rot, th ? 1 : 0.25, Math.min(1, dt * 1.5));
+    const ground = c.y <= (c.fl || 0) + 0.02; c.rot = lerp(c.rot, th ? 1 : 0.25, Math.min(1, dt * 1.5));
     c.speed += (th * 14 - (ground ? br * 22 : br * 8) - c.speed * Math.abs(c.speed) * 0.0026 - (ground ? 1.2 : 0)) * dt; if (c.speed < 0) c.speed = 0;
     const lift = c.speed > 27;
     c.pitch = lerp(c.pitch, lift ? (up - dn) * 0.35 : 0, Math.min(1, dt * 1.6));
@@ -3002,13 +3005,18 @@ function updateAir(dt) {
     c.h += st * (ground ? Math.min(1, c.speed / 8) * 0.7 : 0.75) * dt; c.roll = lerp(c.roll, ground ? 0 : -st * 0.6, Math.min(1, dt * 3));
   }
   c.rotor.rotation[c.type === 'heli' ? 'y' : 'z'] += c.rot * 38 * dt; if (c.tail) c.tail.rotation.x += c.rot * 50 * dt;
-  c.x += Math.sin(c.h) * c.speed * Math.cos(c.pitch * (c.type === 'plane' ? 1 : 0)) * dt; c.z += Math.cos(c.h) * c.speed * dt; c.y = clamp(c.y + c.vy * dt, 0, 320);
-  if (c.y <= 0 && c.type === 'plane' && c.vy < 0) c.pitch = Math.max(0, c.pitch);
-  if (c.y < 28) { // низко: в дома не влетаем
-    for (const b of obstacles.near(c.x, c.z)) { if (b.minx === undefined) continue; const r = 2.5; if (c.x < b.minx - r || c.x > b.maxx + r || c.z < b.minz - r || c.z > b.maxz + r) continue;
+  const ox = c.x, oz = c.z;
+  c.x += Math.sin(c.h) * c.speed * dt; c.z += Math.cos(c.h) * c.speed * dt;
+  if (inOSM()) { // Алматы: на крыши можно садиться, в стену дома влететь нельзя
+    let fl = floorAt(c.x, c.z); if (fl > c.y + 0.6) { c.x = ox; c.z = oz; c.speed *= 0.3; fl = floorAt(c.x, c.z); }
+    c.fl = fl; c.y = clamp(c.y + c.vy * dt, fl, 320);
+  } else {
+    c.fl = 0; c.y = clamp(c.y + c.vy * dt, 0, 320);
+    if (c.y < 28) for (const b of obstacles.near(c.x, c.z)) { if (b.minx === undefined || b.ax !== undefined) continue; const r = 2.5; if (c.x < b.minx - r || c.x > b.maxx + r || c.z < b.minz - r || c.z > b.maxz + r) continue;
       const ex = Math.min(c.x - (b.minx - r), (b.maxx + r) - c.x), ez = Math.min(c.z - (b.minz - r), (b.maxz + r) - c.z);
       if (ex < ez) c.x = c.x - b.minx < b.maxx - c.x ? b.minx - r : b.maxx + r; else c.z = c.z - b.minz < b.maxz - c.z ? b.minz - r : b.maxz + r; c.speed *= 0.5; }
   }
+  if (c.y <= c.fl && c.type === 'plane' && c.vy < 0) c.pitch = Math.max(0, c.pitch);
   if (inOSM()) { const B = osm.bounds; c.x = clamp(c.x, -B, B); c.z = clamp(c.z, OSM_Z - B, OSM_Z + B); } else { c.x = clamp(c.x, -WORLD, WORLD); c.z = clamp(c.z, -WORLD_Z, WORLD_Z); }
   c.vf = c.speed; syncCraft(c);
 }
@@ -3057,7 +3065,8 @@ function setRider(v, on) { // на мотоцикле водителя видн�
 }
 function enterCar() {
   if (!foot) return;
-  for (const c of crafts) if (Math.hypot(c.x - foot.x, c.z - foot.z) < 4.2) { enterAir(c); return; }
+  for (const c of crafts) if (Math.hypot(c.x - foot.x, c.z - foot.z) < 4.2 && Math.abs(c.y - (foot.y || 0)) < 2) { enterAir(c); return; }
+  if (foot.y > 1) { showFloat('Вы на крыше. Подойдите к вертолёту'); return; }
   let best = null, bd = 1e9;
   for (const v of vehicles) { const d = carDist(v, foot.x, foot.z) - v.spec.body.w / 2; if (d < 1.7 && d < bd) { bd = d; best = v; } }
   if (!best) { showFloat('Подойдите к машине или мотоциклу'); return; }
@@ -3075,6 +3084,7 @@ function enterCar() {
 function leaveFoot() { if (foot) { scene.remove(foot.mesh); foot = null; } document.body.classList.remove('foot'); }
 function footCollide() {
   const r = 0.35;
+  if (foot.y > 1) { const fl = floorAt(foot.x, foot.z); if (fl < foot.y - 1.5) foot.y = 0; else { foot.y = fl; return; } } // на крыше стены не мешают; шагнул за край — оказался внизу
   for (let it = 0; it < 2; it++) {
     for (const b of obstacles.near(foot.x, foot.z)) {
       let dx, dz, d, rr = r;
@@ -3103,12 +3113,13 @@ function updateFoot(dt) {
   } else foot.ph = lerp(foot.ph, Math.round(foot.ph / Math.PI) * Math.PI, Math.min(1, dt * 10));
   const sw = Math.sin(foot.ph) * (mag > 0.12 ? (run ? 0.9 : 0.55) : 0);
   foot.legs[0].rotation.x = sw; foot.legs[1].rotation.x = -sw; foot.arms[0].rotation.x = -sw * 0.8; foot.arms[1].rotation.x = sw * 0.8;
-  foot.mesh.position.set(foot.x, 0.02, foot.z); foot.mesh.rotation.y = foot.h;
+  foot.mesh.position.set(foot.x, (foot.y || 0) + 0.02, foot.z); foot.mesh.rotation.y = foot.h;
 }
 function footCamera(dt, snap) {
   const fx = Math.sin(foot.cam), fz = Math.cos(foot.cam);
   const k = snap ? 1 : Math.min(1, dt * 6);
-  camPos.lerp(tmpV.set(foot.x - fx * 4.6, 2.7, foot.z - fz * 4.6), k); camLook.lerp(tmpL.set(foot.x + fx * 1.5, 1.4, foot.z + fz * 1.5), snap ? 1 : Math.min(1, dt * 9));
+  const fy = foot.y || 0;
+  camPos.lerp(tmpV.set(foot.x - fx * 4.6, fy + 2.7, foot.z - fz * 4.6), k); camLook.lerp(tmpL.set(foot.x + fx * 1.5, fy + 1.4, foot.z + fz * 1.5), snap ? 1 : Math.min(1, dt * 9));
   camera.position.copy(camPos); camera.lookAt(camLook);
   if (Math.abs(camera.fov - 65) > 0.05) { camera.fov = lerp(camera.fov, 65, Math.min(1, dt * 4)); camera.updateProjectionMatrix(); }
   sun.position.set(foot.x + 60, 120, foot.z + 40); sun.target.position.set(foot.x, 0, foot.z);
