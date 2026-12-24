@@ -1934,7 +1934,7 @@ function osmBuild() {
   // стартовая точка: ближайший к центру узел крупной улицы
   let sp = null, sd = 1e9; for (const n of osm.graph) { if (n.adj.some(e => e.lim >= 14)) { const d = Math.hypot(n.x, n.z); if (d < sd) { sd = d; sp = n; } } }
   osm.spawn = sp || osm.graph[0];
-  osm.ready = true; osm.group = G;
+  osm.ready = true; osm.group = G; osm.inside = insideBuilding;
   applyCustomTrees();
   console.log('OSM city built in', Math.round(performance.now() - t0), 'ms; roads', D.roads.length, 'buildings', D.buildings.length, 'graph nodes', osm.graph.length, 'trees', trees.length);
 }
@@ -2045,7 +2045,8 @@ function osmMinimap(W) {
       let img = osmTiles.img[key]; if (!img) { img = new Image(); img.src = 'data:image/png;base64,' + b64; osmTiles.img[key] = img; }
       if (img.complete && img.naturalWidth) mctx.drawImage(img, tx * 256, ty * 256);
     }
-    for (const v of vehicles) { if (v === player) continue; const [vx, vy] = toTile(v.x, v.z - OSM_Z); mctx.fillStyle = '#1a6fe0'; mctx.beginPath(); mctx.arc(vx, vy, 3.5, 0, 7); mctx.fill(); }
+    for (const b of banks) { const [qx, qy] = toTile(b.x, b.z - OSM_Z); mctx.font = 'bold 15px Arial'; mctx.fillText('💰', qx - 8, qy + 5); }
+    for (const v of vehicles) { if (v === player) continue; const [vx, vy] = toTile(v.x, v.z - OSM_Z); mctx.fillStyle = v.spec.cop ? '#ff2020' : '#1a6fe0'; mctx.beginPath(); mctx.arc(vx, vy, 3.5, 0, 7); mctx.fill(); }
     if (parking) { const [qx, qy] = toTile(parking.slot.x, parking.slot.z - OSM_Z); mctx.fillStyle = '#ffcc33'; mctx.beginPath(); mctx.arc(qx, qy, 5, 0, 7); mctx.fill(); }
     if (job.type && job.target) { const [qx, qy] = toTile(job.target.x, job.target.z); mctx.fillStyle = '#ffcc33'; mctx.strokeStyle = '#000'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(qx, qy, 7, 0, 7); mctx.fill(); mctx.stroke(); }
     for (const q of ((osm.data.places && osm.data.places.fuel) || [])) { const [qx, qy] = toTile(q[0], q[1]); mctx.fillStyle = '#44ddff'; mctx.font = 'bold 14px Arial'; mctx.fillText('⛽', qx - 7, qy + 5); }
@@ -2071,7 +2072,7 @@ function buildPlayer() {
   ownCar = v; return v;
 }
 function clearWorld() {
-  leaveFoot();
+  leaveFoot(); clearCrime();
   for (const v of vehicles) scene.remove(v.mesh);
   vehicles = []; ais = []; traffic = []; race = null; track = null;
   for (const g of gates) scene.remove(g.group); gates = [];
@@ -2238,7 +2239,7 @@ function startFreeOSM() {
     const sp = osm.spawn, e = sp.adj[0], dx = e.n.x - sp.x, dz = e.n.z - sp.z, L = Math.hypot(dx, dz) || 1;
     player.reset(sp.x + dx / L * 6 - dz / L * 2.5, OSM_Z + sp.z + dz / L * 6 + dx / L * 2.5, Math.atan2(dx, dz));
     osmSpawnTraffic(MOBILE ? 20 : 48); osmSpawnParked(); player.fuel = carSave(save.car).fuel === undefined ? 0.6 : carSave(save.car).fuel; job.type = null; setJobMarker(null);
-    freeStats = { dist: 0, drift: 0 }; parking = null; if (parkMarker) parkMarker.visible = false;
+    placeBanks(); freeStats = { dist: 0, drift: 0 }; parking = null; if (parkMarker) parkMarker.visible = false;
     state.mode = 'free'; beginPlay();
   });
 }
@@ -2251,7 +2252,7 @@ function startFree(zoneKey) {
     const mid = Math.floor(z.grid / 2);
     player.reset(nodeX(z, mid) - 4, nodeZ(z, mid) + 20, 0);
     spawnTraffic(z, Math.min(MOBILE ? 14 : 28, Math.round(z.grid * z.grid * 0.16) + 2)); spawnParked(z);
-    freeStats = { dist: 0, drift: 0 }; parking = null; if (parkMarker) parkMarker.visible = false;
+    placeBanks(); freeStats = { dist: 0, drift: 0 }; parking = null; if (parkMarker) parkMarker.visible = false;
     state.mode = 'free'; beginPlay();
   });
 }
@@ -2484,7 +2485,7 @@ function updateFreeEconomy(dt) {
 function updateHud() {
   $('speed').textContent = Math.round(player.speed * 3.6);
   $('gear').textContent = reverseGear || player.vf < -0.5 ? 'R · задний ход' : (audio.gear ? 'D · передача ' + audio.gear : 'D');
-  $('hudMoney').textContent = '$' + save.money + (player.damage > 2 ? '  · повреждения ' + Math.round(player.damage) + '%' : '');
+  $('hudMoney').textContent = '$' + save.money + (player.damage > 2 ? '  · повреждения ' + Math.round(player.damage) + '%' : '') + (crime.wanted ? '  · 🚨 РОЗЫСК' : '');
   const fb = $('fuelBar'); if (player.fuel === undefined || !inOSM()) { fb.parentElement.parentElement.style.display = 'none'; } else { fb.parentElement.parentElement.style.display = ''; fb.style.width = Math.round(player.fuel * 100) + '%'; const consKm = player.spec.body.l > 7 ? 0.30 : 0.10; $('fuelTxt').textContent = Math.round(player.fuel * 50 / consKm) + ' км (' + (player.fuel * 50).toFixed(1) + ' л)' + (player.fuel <= 0.02 ? ' · E — эвакуатор' : ''); }
   $('jobbox').innerHTML = jobHud();
   $('nitroBox').style.display = player.nitroCap > 0 ? 'block' : 'none'; if (MOBILE) $('tNitro').style.display = player.nitroCap > 0 ? 'flex' : 'none'; if (player.nitroCap > 0) $('nitroBar').style.width = (player.nitroFuel / player.nitroCap * 100) + '%';
@@ -2511,7 +2512,8 @@ function updateHud() {
     R.forEach((n, i) => mctx[i ? 'lineTo' : 'moveTo'](mx(nodeX(z, n[0])), mz(nodeZ(z, n[1])))); mctx.closePath(); mctx.stroke();
     R.forEach((n, i) => { const nx = i === race.progress[0].nextCp; mctx.fillStyle = nx ? '#ffcc33' : '#fff8'; mctx.beginPath(); mctx.arc(mx(nodeX(z, n[0])), mz(nodeZ(z, n[1])), nx ? 5 : 3, 0, 7); mctx.fill(); });
   }
-  for (const v of vehicles) { if (v === player) continue; mctx.fillStyle = race ? '#4aa3ff' : '#ccc'; mctx.beginPath(); mctx.arc(mx(v.x), mz(v.z), 3, 0, 7); mctx.fill(); }
+  for (const b of banks) { mctx.fillStyle = '#35d06a'; mctx.beginPath(); mctx.arc(mx(b.x), mz(b.z), 5, 0, 7); mctx.fill(); }
+  for (const v of vehicles) { if (v === player) continue; mctx.fillStyle = v.spec.cop ? '#ff2020' : race ? '#4aa3ff' : '#ccc'; mctx.beginPath(); mctx.arc(mx(v.x), mz(v.z), 3, 0, 7); mctx.fill(); }
   mctx.save(); mctx.translate(clamp(mx(me().x), 4, W - 4), clamp(mz(me().z), 4, W - 4)); mctx.rotate(Math.PI - me().h);
   mctx.fillStyle = '#ff4040'; mctx.beginPath(); mctx.moveTo(0, -7); mctx.lineTo(5, 5); mctx.lineTo(-5, 5); mctx.closePath(); mctx.fill(); mctx.restore();
 }
@@ -2743,6 +2745,106 @@ if (MOBILE) {
 refreshMenu();
 kenneyLoad().catch(e => console.error('kenney', e)).then(() => loadAssets()).catch(e => console.error('assets', e)).then(() => loadBuiltinCars()).catch(e => console.error('cars', e)).then(() => { buildWorld(); if (MOBILE) chunkInstanced(scene, 240); worldReady = true; applyTime(); loadAllCustom(); });
 
+// ============================================================ Банки, ограбление, полиция
+let banks = [], cops = [], crime = { wanted: false, loot: 0, rob: 0, bank: null, lost: 0, bust: 0, hint: 0 };
+let bankSignTex = null;
+function makeBank() { // портик с вывеской: внутрь заходят пешком
+  if (!bankSignTex) bankSignTex = canvasTex(256, 64, g => { g.fillStyle = '#0d3b24'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#ffd24a'; g.font = 'bold 44px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('БАНК', 128, 34); });
+  const g = new THREE.Group(), stone = new THREE.MeshLambertMaterial({ color: 0xd9d4c7 }), dark = new THREE.MeshLambertMaterial({ color: 0x3a3f4a });
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  add(new THREE.BoxGeometry(6.4, 0.2, 5), stone, 0, 0.1, 0);
+  for (const [x, z] of [[-2.8, -2.1], [2.8, -2.1], [-2.8, 2.1], [2.8, 2.1]]) add(new THREE.CylinderGeometry(0.28, 0.32, 3.4, 10), stone, x, 1.9, z);
+  add(new THREE.BoxGeometry(6.8, 0.5, 5.4), stone, 0, 3.85, 0); add(new THREE.BoxGeometry(5.4, 0.5, 4), dark, 0, 4.3, 0);
+  add(new THREE.BoxGeometry(1.6, 1.3, 1.0), dark, 0, 0.85, 0); // сейф
+  const sm = new THREE.MeshBasicMaterial({ map: bankSignTex });
+  for (const [z, ry] of [[2.75, 0], [-2.75, Math.PI]]) { const sg = add(new THREE.PlaneGeometry(4.6, 1.1), sm, 0, 3.85, z); sg.rotation.y = ry; }
+  for (const [x, ry] of [[3.45, Math.PI / 2], [-3.45, -Math.PI / 2]]) { const sg = add(new THREE.PlaneGeometry(3.6, 0.9), sm, x, 3.85, 0); sg.rotation.y = ry; }
+  const ring = add(new THREE.CylinderGeometry(2.4, 2.4, 0.3, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x35d06a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }), 0, 0.4, 0);
+  g.userData.ring = ring; return g;
+}
+function addBank(x, z, h) { const g = makeBank(); g.position.set(x, 0.05, z); g.rotation.y = h || 0; scene.add(g); banks.push({ x, z, cd: 0, group: g }); }
+function placeBanks() {
+  clearCrime();
+  if (inOSM()) {
+    const want = [[260, 60], [-520, 380], [240, -640]], used = [];
+    for (const [wx, wz] of want) {
+      const sp = osm.spawn, cand = osm.graph.filter(n => n.adj.length >= 2).map(n => [Math.hypot(n.x - sp.x - wx, n.z - sp.z - wz), n]).sort((a, b) => a[0] - b[0]).slice(0, 40);
+      for (const [, n] of cand) { let ok = false;
+        for (const e of n.adj) { let dx = e.n.x - n.x, dz = e.n.z - n.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; if (L < 30) continue;
+          for (const sd of [1, -1]) { const off = (e.w || 8) / 2 + 5.5, x = n.x + dx * 15 - dz * off * sd, z = n.z + dz * 15 + dx * off * sd;
+            if (osm.inside(x, z, 4.5) || used.some(u => Math.hypot(u[0] - x, u[1] - z) < 150)) continue; addBank(x, OSM_Z + z, Math.atan2(-dz * sd, dx * sd) + Math.PI); used.push([x, z]); ok = true; break; }
+          if (ok) break; }
+        if (ok) break; }
+    }
+  } else {
+    for (const [z, list] of [[ZONES.city, [[4, 5], [9, 8], [11, 3]]], [ZONES.winter, [[2, 2], [5, 5]]], [ZONES.desert, [[1, 1], [3, 3]]]]) for (const [i, j] of list) addBank(nodeX(z, i) + ROAD / 2 + 4.6, nodeZ(z, j) + ROAD / 2 + 4, 0);
+  }
+}
+function clearCrime() {
+  for (const b of banks) scene.remove(b.group); banks = [];
+  for (const c of cops) { scene.remove(c.v.mesh); vehicles = vehicles.filter(v => v !== c.v); } cops = [];
+  crime = { wanted: false, loot: 0, rob: 0, bank: null, lost: 0, bust: 0, hint: 0 };
+}
+const COP = Object.assign({}, CARS[0], { name: 'Полиция', cop: true, maxSpeed: 46, accel: 13 });
+function spawnCop() {
+  const p = me(); let x, z, h = 0;
+  if (inOSM()) { const c = osm.graph.filter(n => { const d = Math.hypot(n.x - p.x, n.z + OSM_Z - p.z); return d > 110 && d < 230 && n.adj.length; }); const n = c[Math.floor(Math.random() * c.length)] || osm.graph[0]; x = n.x; z = n.z + OSM_Z; var node = n; }
+  else { const zn = zoneAt(p.x), i = clamp(Math.round((p.x - zn.ox + zn.half) / CELL) + (Math.random() < 0.5 ? -2 : 2), 0, zn.grid), j = clamp(Math.round((p.z + zn.half) / CELL) + (Math.random() < 0.5 ? -2 : 2), 0, zn.grid); x = nodeX(zn, i); z = nodeZ(zn, j); var czn = zn, gi = i, gj = j; }
+  const v = new Vehicle(COP, { color: 0xffffff, noPaint: true, rim: 0x222222, custom: customModels.sedan || liteModels.sedan || builtinModels.sedan || null });
+  const bar = new THREE.Group(), red = new THREE.MeshBasicMaterial({ color: 0xff2020 }), blue = new THREE.MeshBasicMaterial({ color: 0x2060ff });
+  const r = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.3), red), bl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.3), blue); r.position.set(-0.3, 1.52, -0.1); bl.position.set(0.3, 1.52, -0.1); bar.add(r, bl); v.body.add(bar);
+  v.reset(x, z, Math.atan2(p.x - x, p.z - z)); vehicles.push(v);
+  cops.push({ v, node: node || null, zn: czn || null, gi, gj, stuck: 0, rev: 0, red, blue });
+}
+let copField = null, copFieldT = 0; // расстояние по улицам от каждого перекрёстка до игрока
+function updateCopField(dt) {
+  copFieldT -= dt; if (copFieldT > 0 || !inOSM()) return; copFieldT = 1.5;
+  const p = me(); let src = null, bd = 1e9; for (const n of osm.graph) { if (!n.adj.length) continue; const q = Math.hypot(n.x - p.x, n.z + OSM_Z - p.z); if (q < bd) { bd = q; src = n; } }
+  const f = new Map(); f.set(src, 0); let q = [src];
+  for (let it = 0; it < 60 && q.length; it++) { const nq = []; for (const n of q) { const d0 = f.get(n); for (const e of n.adj) { const L = Math.hypot(e.n.x - n.x, e.n.z - n.z), d1 = d0 + L; if (d1 < (f.has(e.n) ? f.get(e.n) : 1e9) && d1 < 900) { f.set(e.n, d1); nq.push(e.n); } } } q = nq; }
+  copField = f;
+}
+function updateCop(c, dt) {
+  const v = c.v, p = me(), inp = v.input; let tx = p.x, tz = p.z; const d = Math.hypot(p.x - v.x, p.z - v.z);
+  if (d > 45) {
+    if (c.node) { // Алматы: по улицам, каждый раз на перекрёсток, который ближе к игроку
+      tx = c.node.x; tz = c.node.z + OSM_Z;
+      if (c.prev) { let dx = c.node.x - c.prev.x, dz = c.node.z - c.prev.z; const L = Math.hypot(dx, dz) || 1, e = c.prev.adj.find(q => q.n === c.node), lane = Math.max(1.6, Math.min(((e && e.w) || 8) / 4, 3.5)); tx -= dz / L * lane; tz += dx / L * lane; } // держимся своей полосы
+      if (Math.hypot(tx - v.x, tz - v.z) < 9 && copField) { let best = null, bd = 1e9; for (const e of c.node.adj) { const q = copField.has(e.n) ? copField.get(e.n) : 1e8 + Math.hypot(e.n.x - p.x, e.n.z + OSM_Z - p.z); if (q < bd) { bd = q; best = e.n; } } if (best) { c.prev = c.node; c.node = best; } }
+    } else if (c.zn) { // город: по сетке улиц
+      const zn = c.zn; tx = nodeX(zn, c.gi); tz = nodeZ(zn, c.gj);
+      if (Math.hypot(tx - v.x, tz - v.z) < 8) { const pi = clamp(Math.round((p.x - zn.ox + zn.half) / CELL), 0, zn.grid), pj = clamp(Math.round((p.z + zn.half) / CELL), 0, zn.grid), di = pi - c.gi, dj = pj - c.gj;
+        if (Math.abs(di) >= Math.abs(dj) && di) c.gi += Math.sign(di); else if (dj) c.gj += Math.sign(dj); else { tx = p.x; tz = p.z; } }
+    }
+  } else if (c.node) { let best = c.node, bd = 1e9; for (const n of [c.node, ...c.node.adj.map(e => e.n)]) { const q = Math.hypot(n.x - v.x, n.z + OSM_Z - v.z); if (q < bd) { bd = q; best = n; } } c.node = best; }
+  else if (c.zn) { c.gi = clamp(Math.round((v.x - c.zn.ox + c.zn.half) / CELL), 0, c.zn.grid); c.gj = clamp(Math.round((v.z + c.zn.half) / CELL), 0, c.zn.grid); }
+  const err = wrapAngle(Math.atan2(tx - v.x, tz - v.z) - v.h);
+  if (c.rev > 0) { c.rev -= dt; inp.throttle = 0; inp.brake = 1; inp.steer = -Math.sign(err); inp.hand = false; return; }
+  const dn = Math.hypot(tx - v.x, tz - v.z);
+  let want = d < 9 ? Math.max(2, Math.abs(p.vf || 0)) : (d > 45 && dn < 22 ? 10 + dn * 0.6 : 36); want *= 1 - Math.min(1, Math.abs(err) / 1.2) * 0.7;
+  inp.steer = clamp(err * 2.4, -1, 1); inp.throttle = v.vf < want ? 1 : 0; inp.brake = v.vf > want + 3 ? 1 : 0; inp.hand = false;
+  if (Math.abs(v.vf) < 0.6 && d > 7) { c.stuck += dt; if (c.stuck > 1.8) { c.rev = 1.1; c.stuck = 0; } } else c.stuck = 0;
+  c.pt = (c.pt || 0) + dt; if (c.pt > 3) { if (d > 12 && c.pd !== undefined && c.pd - dn < 4 && c.pn === (c.node || c.gi * 100 + c.gj)) c.rev = 1.3; c.pt = 0; c.pd = dn; c.pn = c.node || c.gi * 100 + c.gj; } // не продвинулись за 3 с — сдаём назад
+  const fl = Math.floor(performance.now() / 180) % 2; c.red.color.set(fl ? 0xff2020 : 0x400000); c.blue.color.set(fl ? 0x001040 : 0x2060ff);
+}
+function updateCrime(dt) {
+  const p = me();
+  for (const b of banks) { if (b.cd > 0) b.cd -= dt; b.group.userData.ring.material.color.set(b.cd > 0 ? 0x888888 : 0x35d06a); b.group.userData.ring.rotation.y += dt; }
+  let near = null; for (const b of banks) if (Math.hypot(b.x - p.x, b.z - p.z) < (foot ? 3 : 9)) near = b;
+  if (near && near.cd <= 0) {
+    if (!foot) { crime.hint -= dt; if (crime.hint <= 0) { showFloat(MOBILE ? 'Банк. Выйдите из машины (🚪) и зайдите внутрь' : 'Банк. Выйдите из машины (G) и зайдите внутрь'); crime.hint = 4; } crime.rob = 0; }
+    else { crime.rob += dt; showFloat('Ограбление… ' + Math.max(0, Math.ceil(8 - crime.rob)) + ' с');
+      if (crime.rob >= 8) { const loot = 3000 + Math.floor(Math.random() * 6) * 1000; near.cd = 180; crime.rob = 0; crime.loot += loot; crime.wanted = true; crime.lost = 0; addMoney(loot, 'ограбление банка'); showMsg('РОЗЫСК!', 1.6); for (let k = cops.length; k < 3; k++) spawnCop(); } }
+  } else crime.rob = 0;
+  if (!crime.wanted) return;
+  updateCopField(dt);
+  let dmin = 1e9; for (const c of cops) { updateCop(c, dt); dmin = Math.min(dmin, Math.hypot(c.v.x - p.x, c.v.z - p.z)); }
+  const slow = foot ? true : Math.abs(player.vf) < 3;
+  if (dmin < 7 && slow) { crime.bust += dt; if (crime.bust > 2.5) { const take = Math.min(save.money, crime.loot); save.money -= take; persist(); showMsg('ПОЙМАН', 1.8); showFloat('Полиция забрала добычу: -$' + take); endChase(); return; } } else crime.bust = Math.max(0, crime.bust - dt);
+  if (dmin > 160) { crime.lost += dt; if (crime.lost > 15) { showMsg('УШЁЛ!', 1.6); showFloat('Погоня окончена, добыча ваша: $' + crime.loot); endChase(); } } else crime.lost = 0;
+}
+function endChase() { for (const c of cops) { scene.remove(c.v.mesh); vehicles = vehicles.filter(v => v !== c.v); } cops = []; crime.wanted = false; crime.loot = 0; crime.bust = 0; crime.lost = 0; }
+
 // ============================================================ Пешком: выход из машины и ходьба
 let foot = null; // { x, z, h, cam, mesh, legs, arms, ph } — пока игрок идёт пешком
 const stick = { x: 0, y: 0 }; // джойстик на телефоне
@@ -2785,7 +2887,7 @@ function enterCar() {
   if (!best) { showFloat('Подойдите к машине или мотоциклу'); return; }
   if (best !== player) { // угон: чужая машина или мотоцикл
     if (Math.abs(best.vf) > 4) { showFloat('Машина едет слишком быстро'); return; }
-    traffic = traffic.filter(a => a.v !== best); ais = ais.filter(a => a.v !== best);
+    traffic = traffic.filter(a => a.v !== best); ais = ais.filter(a => a.v !== best); cops = cops.filter(c => c.v !== best);
     player.locked = true; player.parked = true;
     if (player.lights) { for (const l of player.lights) { player.mesh.remove(l); if (l.target) player.mesh.remove(l.target); } player.lights = null; } // фары-прожекторы только у той машины, где игрок
     best.setUpgrades(best.opt.upg || { eng: 0, tires: 0, brakes: 0 }); if (best.fuel === undefined) best.fuel = 0.5;
@@ -2859,7 +2961,7 @@ function frame(now) {
     for (let s = 0; s < 2; s++) { for (const v of vehicles) v.update(sdt); separateCars(); }
     for (const v of vehicles) v.sync();
     if (MOBILE) for (const v of vehicles) v.mesh.visible = v === player || Math.hypot(v.x - me().x, v.z - me().z) < 170; // телефон: дальние машины не рисуем
-    if (race) updateRace(dt); else { updateFreeEconomy(dt); updateParking(dt); if (inOSM()) { osmUpdateWater(dt); updateJob(dt); if (player.fuel !== undefined && Math.random() < dt * 0.2) { (player === ownCar ? carSave(save.car) : {}).fuel = player.fuel; } } }
+    if (race) updateRace(dt); else { updateCrime(dt); updateFreeEconomy(dt); updateParking(dt); if (inOSM()) { osmUpdateWater(dt); updateJob(dt); if (player.fuel !== undefined && Math.random() < dt * 0.2) { (player === ownCar ? carSave(save.car) : {}).fuel = player.fuel; } } }
     if (foot) footCamera(dt); else updateCamera(dt); updateAtmosphere(me().x, dt); updateHud();
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').style.display = 'none'; }
   }
@@ -2867,7 +2969,7 @@ function frame(now) {
   render();
 }
 requestAnimationFrame(frame);
-window.G = { get foot() { return foot; }, exitCar, enterCar, stick, pollGamepad, get wheelCfg() { return wheelCfg; }, THREE, K, A, builtinModels, originalModels, ensureOriginal, obstacles, osm, updateHud, job, startJob, updateJob, refuel, jobPlace, GARAGE, buildGarage, applyVinyl, composeVinyl, VINYLS, osmUpdateWater, osmResetPlayer, inOSM, osmBuild, startFreeOSM, OSM_Z, get worldReady() { return worldReady; }, get parking() { return parking; }, updateParking, startParking, get player() { return player; }, get race() { return race; }, get vehicles() { return vehicles; }, get ais() { return ais; }, get traffic() { return traffic; }, keys, startRace, startFree, TRACKS, readPlayerInput, separateCars, updateRace, updateFreeEconomy, updateCamera, updateAtmosphere, renderer, scene, camera, openGarage, applyPreset, drawTo, compCanvas, carSave, save, zoneAt, buildings, customModels, applyTime, importModel, state, parseGlb, setLast: p => { lastPt = p; } };
+window.G = { get banks() { return banks; }, get cops() { return cops; }, get crime() { return crime; }, updateCrime, get foot() { return foot; }, exitCar, enterCar, stick, pollGamepad, get wheelCfg() { return wheelCfg; }, THREE, K, A, builtinModels, originalModels, ensureOriginal, obstacles, osm, updateHud, job, startJob, updateJob, refuel, jobPlace, GARAGE, buildGarage, applyVinyl, composeVinyl, VINYLS, osmUpdateWater, osmResetPlayer, inOSM, osmBuild, startFreeOSM, OSM_Z, get worldReady() { return worldReady; }, get parking() { return parking; }, updateParking, startParking, get player() { return player; }, get race() { return race; }, get vehicles() { return vehicles; }, get ais() { return ais; }, get traffic() { return traffic; }, keys, startRace, startFree, TRACKS, readPlayerInput, separateCars, updateRace, updateFreeEconomy, updateCamera, updateAtmosphere, renderer, scene, camera, openGarage, applyPreset, drawTo, compCanvas, carSave, save, zoneAt, buildings, customModels, applyTime, importModel, state, parseGlb, setLast: p => { lastPt = p; } };
 </script>
 </body>
 </html>
